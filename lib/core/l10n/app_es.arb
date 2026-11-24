@@ -37,6 +37,59 @@
   "errorNombreEquipoLargo": "El nombre puede tener hasta 80 caracteres.",
   "errorGuardarEquipo": "No pudimos guardar el equipo. Intenta de nuevo.",
 
+  "botonVolver": "Volver",
+  "botonCancelar": "Cancelar",
+  "botonEliminar": "Eliminar",
+
+  "equipoCantidadJugadores": "{cantidad, plural, =0{Sin jugadores} =1{1 jugador} other{{cantidad} jugadores}}",
+  "@equipoCantidadJugadores": {
+    "placeholders": {
+      "cantidad": { "type": "int" }
+    }
+  },
+  "botonAgregarJugador": "Agregar jugador",
+  "tituloNuevoJugador": "Nuevo jugador",
+  "tituloEditarJugador": "Editar jugador",
+  "botonGuardarJugador": "Guardar jugador",
+  "botonEliminarJugador": "Eliminar jugador",
+  "campoNombreJugador": "Nombre",
+  "campoNumeroJugador": "Número (opcional)",
+  "campoPosicionJugador": "Posición",
+  "jugadorPosicionNumero": "{posicion} · #{numero}",
+  "@jugadorPosicionNumero": {
+    "placeholders": {
+      "posicion": { "type": "String" },
+      "numero": { "type": "int" }
+    }
+  },
+  "errorNombreJugadorVacio": "Escribe el nombre del jugador.",
+  "errorNombreJugadorLargo": "El nombre puede tener hasta 80 caracteres.",
+  "errorNumeroJugador": "El número debe estar entre 0 y 999.",
+  "errorPosicionJugador": "Elige una posición.",
+  "errorGuardarJugador": "No pudimos guardar al jugador. Intenta de nuevo.",
+  "errorEliminarJugador": "No pudimos eliminar al jugador. Intenta de nuevo.",
+  "errorJugadorNoEncontradoTitulo": "No encontramos al jugador",
+  "errorJugadorNoEncontrado": "Puede que ya lo hayas eliminado.",
+  "confirmarEliminarJugadorTitulo": "¿Eliminar a {nombre}?",
+  "@confirmarEliminarJugadorTitulo": {
+    "placeholders": {
+      "nombre": { "type": "String" }
+    }
+  },
+  "confirmarEliminarJugadorMensaje": "Dejará de aparecer en tu plantilla y en los juegos nuevos. Los turnos que ya anotaste se conservan.",
+
+  "posicionPitcher": "Pitcher",
+  "posicionCatcher": "Catcher",
+  "posicionPrimeraBase": "Primera base",
+  "posicionSegundaBase": "Segunda base",
+  "posicionTerceraBase": "Tercera base",
+  "posicionShortstop": "Shortstop",
+  "posicionJardinIzquierdo": "Jardín izquierdo",
+  "posicionJardinCentral": "Jardín central",
+  "posicionJardinDerecho": "Jardín derecho",
+  "posicionBateadorDesignado": "Bateador designado",
+  "posicionJardineroExtra": "Jardinero extra",
+
   "errorAbrirDatosTitulo": "No pudimos abrir tus datos",
   "errorAbrirDatosMensaje": "Cierra y vuelve a abrir la app. Tus datos siguen guardados en este teléfono.",
   "botonReintentar": "Reintentar",

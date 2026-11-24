@@ -34,8 +34,7 @@ final class Jugador {
   final String equipoId;
   final String nombre;
 
-  /// Código de posición (por ejemplo "SS", "CF"). Se tipará en la fase 6c.
-  final String posicion;
+  final Posicion posicion;
   final int? numero;
 }
 

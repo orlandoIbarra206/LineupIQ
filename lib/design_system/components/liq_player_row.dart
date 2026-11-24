@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 import '../tokens/liq_tokens.dart';
 import 'liq_pressable.dart';
@@ -58,7 +58,7 @@ class LiqPlayerRow extends StatelessWidget {
     super.key,
     required this.name,
     required this.subtitle,
-    required this.trailing,
+    this.trailing,
     this.highlightTrailing = false,
     this.showDivider = true,
     this.onTap,
@@ -67,8 +67,8 @@ class LiqPlayerRow extends StatelessWidget {
   final String name;
   final String subtitle;
 
-  /// Cifra a la derecha (por ejemplo AVG). "—" si no hay datos.
-  final String trailing;
+  /// Cifra a la derecha (por ejemplo AVG). Nulo = no se muestra nada.
+  final String? trailing;
 
   /// Resalta la cifra en acento (el mejor del equipo).
   final bool highlightTrailing;
@@ -107,13 +107,15 @@ class LiqPlayerRow extends StatelessWidget {
                 ],
               ),
             ),
-            SizedBox(width: tokens.space.s12),
-            Text(
-              trailing,
-              style: tokens.text.figureS.copyWith(
-                color: highlightTrailing ? tokens.colors.accent : null,
+            if (trailing != null) ...<Widget>[
+              SizedBox(width: tokens.space.s12),
+              Text(
+                trailing!,
+                style: tokens.text.figureS.copyWith(
+                  color: highlightTrailing ? tokens.colors.accent : null,
+                ),
               ),
-            ),
+            ],
           ],
         ),
       ),
@@ -122,7 +124,9 @@ class LiqPlayerRow extends StatelessWidget {
     if (onTap == null) return MergeSemantics(child: row);
     return LiqPressable(
       onPressed: onTap,
-      semanticLabel: '$name, $subtitle, $trailing',
+      semanticLabel: trailing == null
+          ? '$name, $subtitle'
+          : '$name, $subtitle, $trailing',
       pressScale: 0.99,
       child: row,
     );

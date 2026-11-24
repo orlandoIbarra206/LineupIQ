@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../domain/entidades.dart';
+import '../domain/enums.dart';
 import '../domain/repositorios.dart';
 import '../errors/falla.dart';
 import 'base_de_datos.dart';
@@ -27,6 +28,18 @@ class RepositorioJugadorDrift implements JugadorRepositorio {
     );
   }
 
+  @override
+  Future<Jugador> obtener(String jugadorId) async {
+    final JugadorFila? fila =
+        await (_db.select(_db.jugadores)..where(
+              ($JugadoresTable t) =>
+                  t.id.equals(jugadorId) & t.eliminadoEn.isNull(),
+            ))
+            .getSingleOrNull();
+    if (fila == null) throw FallaNoEncontrado('Jugador $jugadorId no existe');
+    return jugadorDeFila(fila);
+  }
+
   void _validar(String nombre, int? numero) {
     if (nombre.trim().isEmpty) {
       throw const FallaValidacion('nombre', 'El nombre del jugador está vacío');
@@ -46,7 +59,7 @@ class RepositorioJugadorDrift implements JugadorRepositorio {
   Future<Jugador> crear({
     required String equipoId,
     required String nombre,
-    required String posicion,
+    required Posicion posicion,
     int? numero,
   }) async {
     _validar(nombre, numero);
@@ -62,7 +75,7 @@ class RepositorioJugadorDrift implements JugadorRepositorio {
               actualizadoEn: ahora,
               equipoId: equipoId,
               nombre: nombre.trim(),
-              posicion: posicion,
+              posicion: posicion.codigo,
               numero: Value(numero),
             ),
           );
@@ -89,7 +102,7 @@ class RepositorioJugadorDrift implements JugadorRepositorio {
             .write(
               JugadoresCompanion(
                 nombre: Value(jugador.nombre.trim()),
-                posicion: Value(jugador.posicion),
+                posicion: Value(jugador.posicion.codigo),
                 numero: Value(jugador.numero),
                 actualizadoEn: Value(aMilisegundos(_ahora())),
               ),

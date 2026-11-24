@@ -1,11 +1,12 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 import '../tokens/liq_tokens.dart';
 import 'liq_pressable.dart';
 
-enum _LiqButtonKind { primary, secondary }
+enum _LiqButtonKind { primary, secondary, danger }
 
-/// Botón de LineupIQ. Primario = acción principal; secundario = alternativa.
+/// Botón de LineupIQ. Primario = acción principal; secundario = alternativa;
+/// peligro = acción destructiva (eliminar), siempre con confirmación previa.
 class LiqButton extends StatelessWidget {
   const LiqButton.primary({
     super.key,
@@ -23,6 +24,14 @@ class LiqButton extends StatelessWidget {
     this.expanded = true,
   }) : _kind = _LiqButtonKind.secondary;
 
+  const LiqButton.danger({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.expanded = true,
+  }) : _kind = _LiqButtonKind.danger;
+
   final String label;
 
   /// Nulo = deshabilitado.
@@ -34,10 +43,23 @@ class LiqButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final LiqTokens tokens = context.liq;
-    final bool primary = _kind == _LiqButtonKind.primary;
-    final Color foreground = primary
-        ? tokens.colors.onAccent
-        : tokens.colors.textPrimary;
+    final (Color fondo, Color foreground, Color? borde) = switch (_kind) {
+      _LiqButtonKind.primary => (
+        tokens.colors.accent,
+        tokens.colors.onAccent,
+        null,
+      ),
+      _LiqButtonKind.secondary => (
+        tokens.colors.surfaceAlt,
+        tokens.colors.textPrimary,
+        tokens.colors.border,
+      ),
+      _LiqButtonKind.danger => (
+        tokens.colors.dangerTint,
+        tokens.colors.dangerOnTint,
+        tokens.colors.dangerOnTint.withValues(alpha: 0.5),
+      ),
+    };
     final BorderRadius radius = tokens.radius.all(tokens.radius.md);
 
     final Widget row = Row(
@@ -64,9 +86,9 @@ class LiqButton extends StatelessWidget {
       minSize: Size(expanded ? 0 : tokens.minTapTarget, tokens.minTapTarget),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: primary ? tokens.colors.accent : tokens.colors.surfaceAlt,
+          color: fondo,
           borderRadius: radius,
-          border: primary ? null : Border.all(color: tokens.colors.border),
+          border: borde == null ? null : Border.all(color: borde),
         ),
         child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: tokens.minTapTarget),

@@ -21,7 +21,7 @@ Jugador jugadorDeFila(JugadorFila f) => Jugador(
   id: f.id,
   equipoId: f.equipoId,
   nombre: f.nombre,
-  posicion: f.posicion,
+  posicion: Posicion.deCodigo(f.posicion),
   numero: f.numero,
 );
 

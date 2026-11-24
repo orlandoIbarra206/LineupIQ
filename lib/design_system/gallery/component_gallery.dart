@@ -14,6 +14,14 @@ class ComponentGallery extends StatefulWidget {
 }
 
 class _ComponentGalleryState extends State<ComponentGallery> {
+  final TextEditingController _campo = TextEditingController(text: 'Ejemplo');
+
+  @override
+  void dispose() {
+    _campo.dispose();
+    super.dispose();
+  }
+
   int _segment = 0;
   int _nav = 0;
   int? _result = 0;
@@ -102,7 +110,52 @@ class _ComponentGalleryState extends State<ComponentGallery> {
                           onPressed: () {},
                         ),
                       ),
+                      SizedBox(height: tokens.space.s12),
+                      LiqButton.danger(
+                        label: 'Eliminar jugador',
+                        icon: Icons.delete_outline,
+                        onPressed: () {},
+                      ),
                     ],
+                  ),
+                ),
+                _Section(
+                  'Campo y selector de opciones',
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      LiqTextField(label: 'Nombre', controller: _campo),
+                      LiqTextField(
+                        label: 'Con error',
+                        controller: _campo,
+                        forceErrorText: 'Así se ve un mensaje de error.',
+                      ),
+                      LiqSelectorOpciones<int>(
+                        etiqueta: 'Posición',
+                        initialValue: 1,
+                        opciones: const <LiqOpcion<int>>[
+                          LiqOpcion<int>(valor: 0, etiqueta: 'Pitcher'),
+                          LiqOpcion<int>(valor: 1, etiqueta: 'Catcher'),
+                          LiqOpcion<int>(valor: 2, etiqueta: 'Shortstop'),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                _Section(
+                  'Estado vacío',
+                  child: LiqCard(
+                    child: LiqEmptyState(
+                      icon: Icons.groups_outlined,
+                      title: 'Tu equipo no tiene jugadores',
+                      message: 'Agrega a tu plantilla para armar el orden.',
+                      action: LiqButton.primary(
+                        label: 'Agregar jugador',
+                        icon: Icons.add,
+                        expanded: false,
+                        onPressed: () {},
+                      ),
+                    ),
                   ),
                 ),
                 _Section(

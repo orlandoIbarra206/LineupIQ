@@ -22,6 +22,30 @@ enum TipoJuego {
       _deCodigo(values, (TipoJuego v) => v.codigo, texto);
 }
 
+/// Posición defensiva de un jugador.
+///
+/// `DH` (bateador designado) y `EF` (jardinero extra) existen sobre todo en
+/// slowpitch. La lista está por confirmar con las reglas de la liga.
+enum Posicion {
+  pitcher('P'),
+  catcher('C'),
+  primeraBase('1B'),
+  segundaBase('2B'),
+  terceraBase('3B'),
+  shortstop('SS'),
+  jardinIzquierdo('LF'),
+  jardinCentral('CF'),
+  jardinDerecho('RF'),
+  bateadorDesignado('DH'),
+  jardineroExtra('EF');
+
+  const Posicion(this.codigo);
+  final String codigo;
+
+  static Posicion deCodigo(String texto) =>
+      _deCodigo(values, (Posicion v) => v.codigo, texto);
+}
+
 /// Filtro Temporada / Amistosos.
 enum CategoriaJuego {
   temporada('TEMPORADA'),

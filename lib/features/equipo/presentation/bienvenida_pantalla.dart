@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/domain/enums.dart';
@@ -82,9 +82,9 @@ class _BienvenidaPantallaState extends ConsumerState<BienvenidaPantalla> {
                 LiqTextField(
                   label: context.l10n.campoNombreEquipo,
                   controller: _nombre,
-                  errorText: errorNombre,
+                  forceErrorText: errorNombre,
                   textInputAction: TextInputAction.done,
-                  onSubmitted: (_) => _crear(),
+                  onFieldSubmitted: (_) => _crear(),
                   autofocus: true,
                 ),
                 SizedBox(height: tokens.space.s24),

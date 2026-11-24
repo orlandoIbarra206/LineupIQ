@@ -15,10 +15,13 @@ abstract interface class EquipoRepositorio {
 abstract interface class JugadorRepositorio {
   Stream<List<Jugador>> observarPorEquipo(String equipoId);
 
+  /// Lanza `FallaNoEncontrado` si no existe o fue eliminado.
+  Future<Jugador> obtener(String jugadorId);
+
   Future<Jugador> crear({
     required String equipoId,
     required String nombre,
-    required String posicion,
+    required Posicion posicion,
     int? numero,
   });
 

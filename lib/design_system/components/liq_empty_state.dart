@@ -24,42 +24,46 @@ class LiqEmptyState extends StatelessWidget {
   Widget build(BuildContext context) {
     final LiqTokens tokens = context.liq;
 
+    // Centrado cuando cabe; con texto muy grande se desplaza en vez de
+    // desbordarse.
     return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 360),
-        child: Padding(
-          padding: EdgeInsets.all(tokens.space.s24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              ExcludeSemantics(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: tokens.colors.surface,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: tokens.colors.border),
-                  ),
-                  child: Padding(
-                    padding: EdgeInsets.all(tokens.space.s20),
-                    child: Icon(icon, size: 32, color: tokens.colors.accent),
+      child: SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 360),
+          child: Padding(
+            padding: EdgeInsets.all(tokens.space.s24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                ExcludeSemantics(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: tokens.colors.surface,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: tokens.colors.border),
+                    ),
+                    child: Padding(
+                      padding: EdgeInsets.all(tokens.space.s20),
+                      child: Icon(icon, size: 32, color: tokens.colors.accent),
+                    ),
                   ),
                 ),
-              ),
-              SizedBox(height: tokens.space.s20),
-              Text(title, style: tokens.text.h2, textAlign: TextAlign.center),
-              SizedBox(height: tokens.space.s8),
-              Text(
-                message,
-                style: tokens.text.body.copyWith(
-                  color: tokens.colors.textMuted,
+                SizedBox(height: tokens.space.s20),
+                Text(title, style: tokens.text.h2, textAlign: TextAlign.center),
+                SizedBox(height: tokens.space.s8),
+                Text(
+                  message,
+                  style: tokens.text.body.copyWith(
+                    color: tokens.colors.textMuted,
+                  ),
+                  textAlign: TextAlign.center,
                 ),
-                textAlign: TextAlign.center,
-              ),
-              if (action != null) ...<Widget>[
-                SizedBox(height: tokens.space.s24),
-                action!,
+                if (action != null) ...<Widget>[
+                  SizedBox(height: tokens.space.s24),
+                  action!,
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

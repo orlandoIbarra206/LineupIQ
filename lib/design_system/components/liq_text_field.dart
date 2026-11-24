@@ -3,33 +3,48 @@ import 'package:flutter/services.dart';
 
 import '../tokens/liq_tokens.dart';
 
-/// Campo de texto de LineupIQ: superficie `surface`, borde de 1 px, radio md;
-/// borde de acento de 2 px al enfocar y mensaje de error en color de peligro.
+/// Campo de texto de LineupIQ para usar dentro de un `Form`.
+///
+/// Superficie `surface`, borde de 1 px, radio md; borde de acento de 2 px al
+/// enfocar y mensaje de error en color de peligro. Reserva una línea para el
+/// error, así el formulario no salta cuando aparece.
+///
+/// Es un `TextFormField`: participa en `FormState.validate()`. Para errores
+/// que vienen de fuera del formulario (por ejemplo, de guardar), usa
+/// [forceErrorText].
 class LiqTextField extends StatelessWidget {
   const LiqTextField({
     super.key,
     required this.label,
     required this.controller,
-    this.errorText,
+    this.focusNode,
+    this.validator,
+    this.forceErrorText,
+    this.autovalidateMode,
     this.onChanged,
-    this.onSubmitted,
+    this.onFieldSubmitted,
     this.textInputAction,
     this.keyboardType,
+    this.inputFormatters,
+    this.textCapitalization = TextCapitalization.none,
     this.autofocus = false,
-    this.maxLength,
   });
 
   final String label;
   final TextEditingController controller;
+  final FocusNode? focusNode;
+  final FormFieldValidator<String>? validator;
 
-  /// Mensaje de error ya traducido. Nulo = sin error.
-  final String? errorText;
+  /// Error ya traducido que se muestra aunque `validator` no lo detecte.
+  final String? forceErrorText;
+  final AutovalidateMode? autovalidateMode;
   final ValueChanged<String>? onChanged;
-  final ValueChanged<String>? onSubmitted;
+  final ValueChanged<String>? onFieldSubmitted;
   final TextInputAction? textInputAction;
   final TextInputType? keyboardType;
+  final List<TextInputFormatter>? inputFormatters;
+  final TextCapitalization textCapitalization;
   final bool autofocus;
-  final int? maxLength;
 
   @override
   Widget build(BuildContext context) {
@@ -41,21 +56,26 @@ class LiqTextField extends StatelessWidget {
       borderSide: BorderSide(color: color, width: ancho),
     );
 
-    return TextField(
+    return TextFormField(
       controller: controller,
+      focusNode: focusNode,
+      validator: validator,
+      forceErrorText: forceErrorText,
+      autovalidateMode: autovalidateMode,
       onChanged: onChanged,
-      onSubmitted: onSubmitted,
+      onFieldSubmitted: onFieldSubmitted,
       textInputAction: textInputAction,
       keyboardType: keyboardType,
+      inputFormatters: inputFormatters,
+      textCapitalization: textCapitalization,
       autofocus: autofocus,
-      maxLength: maxLength,
-      maxLengthEnforcement: MaxLengthEnforcement.none,
       cursorColor: tokens.colors.accent,
       style: tokens.text.body,
       decoration: InputDecoration(
         labelText: label,
-        errorText: errorText,
-        counterText: '',
+        // Reserva la línea del error para que no reacomode el formulario.
+        helperText: ' ',
+        helperStyle: tokens.text.bodySmall,
         filled: true,
         fillColor: tokens.colors.surface,
         labelStyle: tokens.text.bodySmall,

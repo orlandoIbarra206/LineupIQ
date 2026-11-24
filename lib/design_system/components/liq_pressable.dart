@@ -98,6 +98,9 @@ class _LiqPressableState extends State<LiqPressable> {
     }
 
     return Semantics(
+      // Cada control es su propio nodo: sin `container`, varios botones
+      // vecinos se fusionan y el lector de pantalla los anuncia como uno solo.
+      container: true,
       button: true,
       enabled: _interactive,
       selected: widget.selected,

@@ -86,6 +86,10 @@ void main() {
       for (final EstadoJuego v in EstadoJuego.values) {
         expect(EstadoJuego.deCodigo(v.codigo), v);
       }
+      for (final Posicion v in Posicion.values) {
+        expect(Posicion.deCodigo(v.codigo), v);
+      }
+      expect(Posicion.values.map((Posicion p) => p.codigo).toSet().length, 11);
       expect(() => TipoJuego.deCodigo('NO_EXISTE'), throwsFormatException);
     });
 
@@ -134,10 +138,14 @@ void main() {
       final Jugador b = await jugadores.crear(
         equipoId: e.id,
         nombre: 'Beto',
-        posicion: 'SS',
+        posicion: Posicion.shortstop,
         numero: 7,
       );
-      await jugadores.crear(equipoId: e.id, nombre: 'Ana', posicion: 'CF');
+      await jugadores.crear(
+        equipoId: e.id,
+        nombre: 'Ana',
+        posicion: Posicion.jardinCentral,
+      );
 
       final List<Jugador> lista = await jugadores.observarPorEquipo(e.id).first;
       expect(lista.map((Jugador j) => j.nombre), <String>['Ana', 'Beto']);
@@ -151,17 +159,62 @@ void main() {
       expect(await db.select(db.jugadores).get(), hasLength(2));
     });
 
+    test('obtener devuelve la posición tipada; actualizar la cambia', () async {
+      final Equipo e = await crearEquipo();
+      final Jugador creado = await jugadores.crear(
+        equipoId: e.id,
+        nombre: 'Ana',
+        posicion: Posicion.jardinDerecho,
+        numero: 9,
+      );
+
+      final Jugador leido = await jugadores.obtener(creado.id);
+      expect(leido.posicion, Posicion.jardinDerecho);
+      expect(leido.numero, 9);
+
+      await jugadores.actualizar(
+        Jugador(
+          id: creado.id,
+          equipoId: e.id,
+          nombre: 'Ana María',
+          posicion: Posicion.bateadorDesignado,
+        ),
+      );
+      final Jugador cambiado = await jugadores.obtener(creado.id);
+      expect(cambiado.nombre, 'Ana María');
+      expect(cambiado.posicion, Posicion.bateadorDesignado);
+      expect(cambiado.numero, isNull);
+    });
+
+    test('obtener un jugador eliminado o inexistente falla', () async {
+      final Equipo e = await crearEquipo();
+      final Jugador j = await jugadores.crear(
+        equipoId: e.id,
+        nombre: 'Ana',
+        posicion: Posicion.catcher,
+      );
+      await expectLater(
+        jugadores.obtener('no-existe'),
+        throwsA(isA<FallaNoEncontrado>()),
+      );
+      await jugadores.eliminar(j.id);
+      await expectLater(
+        jugadores.obtener(j.id),
+        throwsA(isA<FallaNoEncontrado>()),
+      );
+    });
+
     test('valida nombre y número, y actualizar un inexistente falla', () async {
       final Equipo e = await crearEquipo();
       await expectLater(
-        jugadores.crear(equipoId: e.id, nombre: '', posicion: 'P'),
+        jugadores.crear(equipoId: e.id, nombre: '', posicion: Posicion.pitcher),
         throwsA(isA<FallaValidacion>()),
       );
       await expectLater(
         jugadores.crear(
           equipoId: e.id,
           nombre: 'Luis',
-          posicion: 'P',
+          posicion: Posicion.pitcher,
           numero: 1000,
         ),
         throwsA(isA<FallaValidacion>()),
@@ -172,7 +225,7 @@ void main() {
             id: 'no-existe',
             equipoId: e.id,
             nombre: 'Luis',
-            posicion: 'P',
+            posicion: Posicion.pitcher,
           ),
         ),
         throwsA(isA<FallaNoEncontrado>()),
@@ -184,7 +237,7 @@ void main() {
         jugadores.crear(
           equipoId: 'equipo-que-no-existe',
           nombre: 'Luis',
-          posicion: 'P',
+          posicion: Posicion.pitcher,
         ),
         throwsA(isA<FallaDatos>()),
       );
@@ -316,12 +369,12 @@ void main() {
       final Jugador a = await jugadores.crear(
         equipoId: e.id,
         nombre: 'Ana',
-        posicion: 'P',
+        posicion: Posicion.pitcher,
       );
       final Jugador b = await jugadores.crear(
         equipoId: e.id,
         nombre: 'Beto',
-        posicion: 'C',
+        posicion: Posicion.catcher,
       );
 
       expect(await juegos.obtenerAlineacion(j.id), isNull);
@@ -357,7 +410,7 @@ void main() {
       final Jugador a = await jugadores.crear(
         equipoId: e.id,
         nombre: 'Ana',
-        posicion: 'P',
+        posicion: Posicion.pitcher,
       );
 
       await juegos.guardarAsistencia(j.id, <String, bool>{a.id: true});
@@ -374,7 +427,7 @@ void main() {
       final Jugador a = await jugadores.crear(
         equipoId: e.id,
         nombre: 'Ana',
-        posicion: 'P',
+        posicion: Posicion.pitcher,
       );
       await expectLater(
         eventos.agregar(turno(j.id, a.id)),
@@ -390,7 +443,7 @@ void main() {
         final Jugador a = await jugadores.crear(
           equipoId: e.id,
           nombre: 'Ana',
-          posicion: 'P',
+          posicion: Posicion.pitcher,
         );
 
         final EventoTurno uno = await eventos.agregar(turno(j.id, a.id));
@@ -413,7 +466,7 @@ void main() {
       final Jugador a = await jugadores.crear(
         equipoId: e.id,
         nombre: 'Ana',
-        posicion: 'P',
+        posicion: Posicion.pitcher,
       );
 
       expect(await eventos.deshacerUltimo(j.id), isNull);
@@ -436,7 +489,7 @@ void main() {
       final Jugador a = await jugadores.crear(
         equipoId: e.id,
         nombre: 'Ana',
-        posicion: 'P',
+        posicion: Posicion.pitcher,
       );
       await expectLater(
         eventos.agregar(turno(j.id, a.id, outsAntes: 2, outsGenerados: 2)),

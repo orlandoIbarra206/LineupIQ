@@ -1,59 +1,12 @@
-import 'package:drift/native.dart';
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lineupiq/app/enrutador.dart';
-import 'package:lineupiq/app/lineup_app.dart';
-import 'package:lineupiq/app/proveedores.dart';
+import 'package:lineupiq/app/rutas.dart';
 import 'package:lineupiq/core/data/base_de_datos.dart';
-import 'package:lineupiq/core/domain/enums.dart';
 import 'package:lineupiq/design_system/design_system.dart';
 
-/// Base en memoria de la prueba en curso.
-BaseDeDatos? _db;
-
-/// Abre la app con una base en memoria y espera a que se asiente.
-Future<BaseDeDatos> abrirApp(
-  WidgetTester tester, {
-  bool conEquipo = false,
-}) async {
-  final BaseDeDatos db = _db = BaseDeDatos(NativeDatabase.memory());
-
-  if (conEquipo) {
-    final ProviderContainer previo = ProviderContainer(
-      overrides: [baseDeDatosProvider.overrideWithValue(db)],
-    );
-    await tester.runAsync(
-      () => previo
-          .read(equipoRepositorioProvider)
-          .crear(nombre: 'Equipo Ejemplo', tipoJuego: TipoJuego.slowpitch),
-    );
-    previo.dispose();
-  }
-
-  await tester.pumpWidget(
-    ProviderScope(
-      overrides: [baseDeDatosProvider.overrideWithValue(db)],
-      child: const LineupIqApp(),
-    ),
-  );
-  await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-  await tester.pumpAndSettle();
-  return db;
-}
-
-/// Prueba de widgets con la app abierta. Al terminar desmonta el árbol *dentro*
-/// de la prueba y deja correr los temporizadores de Drift (cierre de streams);
-/// si no, Flutter los reporta como pendientes.
-void testApp(String descripcion, Future<void> Function(WidgetTester) cuerpo) {
-  testWidgets(descripcion, (WidgetTester tester) async {
-    await cuerpo(tester);
-    await tester.pumpWidget(const SizedBox());
-    await tester.pump(const Duration(milliseconds: 10));
-    await tester.runAsync(() async => _db?.close());
-    _db = null;
-  });
-}
+import 'support/app_de_pruebas.dart';
 
 void main() {
   group('redirigir', () {
@@ -81,11 +34,13 @@ void main() {
       expect(redirigir(sinEquipo, Rutas.bienvenida), isNull);
     });
 
-    test('con equipo no se vuelve al primer uso ni a la carga', () {
+    test('con equipo el primer uso termina en Equipo y la carga en Inicio', () {
       const AsyncValue<Object?> conEquipo = AsyncData<Object?>('equipo');
-      expect(redirigir(conEquipo, Rutas.bienvenida), Rutas.inicio);
+      expect(redirigir(conEquipo, Rutas.bienvenida), Rutas.equipo);
       expect(redirigir(conEquipo, Rutas.cargando), Rutas.inicio);
+      expect(redirigir(conEquipo, Rutas.error), Rutas.inicio);
       expect(redirigir(conEquipo, Rutas.juegos), isNull);
+      expect(redirigir(conEquipo, Rutas.jugadorNuevo), isNull);
     });
   });
 
@@ -110,7 +65,7 @@ void main() {
       expect(await tester.runAsync(() => db.select(db.equipos).get()), isEmpty);
     });
 
-    testApp('crear el equipo lleva a Inicio con las 5 pestañas', (
+    testApp('crear el equipo lleva a Equipo, que guía a agregar jugadores', (
       tester,
     ) async {
       final BaseDeDatos db = await abrirApp(tester);
@@ -119,8 +74,7 @@ void main() {
       await tester.tap(find.text('Slowpitch'));
       await tester.pump();
       await tester.tap(find.text('Crear equipo'));
-      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-      await tester.pumpAndSettle();
+      await esperarDatos(tester);
 
       for (final String etiqueta in <String>[
         'Inicio',
@@ -138,7 +92,11 @@ void main() {
           reason: etiqueta,
         );
       }
-      expect(find.text('Aquí verás tu próximo juego'), findsOneWidget);
+      // Aterriza en Equipo: nombre del equipo, modalidad y la acción siguiente.
+      expect(find.text('Halcones de Ejemplo'), findsOneWidget);
+      expect(find.text('Slowpitch'), findsOneWidget);
+      expect(find.text('Tu equipo no tiene jugadores'), findsOneWidget);
+      expect(find.text('Agregar jugador'), findsOneWidget);
 
       final List<EquipoFila> equipos = (await tester.runAsync(
         () => db.select(db.equipos).get(),
