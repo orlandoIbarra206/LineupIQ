@@ -131,6 +131,84 @@ void main() {
       expect(d.bateadores[2].hits, 1);
     });
 
+    test('golpeados y sacrificios no son turno al bat y se anotan aparte', () {
+      // Ana triple; Beto elevado de sacrificio (anota Ana); Carla y Ana
+      // golpeadas; Beto jugada de selección (sale Carla).
+      final DatosBoxScore d = construirBoxScore(
+        juego: conTurnos(
+          juego(),
+          simular(<Turno>[
+            ('ana', TipoResultado.triple),
+            ('beto', TipoResultado.elevadoSacrificio),
+            ('carla', TipoResultado.bateadorGolpeado),
+            ('ana', TipoResultado.bateadorGolpeado),
+            ('beto', TipoResultado.jugadaSeleccion),
+          ], mitad: Mitad.baja).eventos,
+        ),
+        orden: <String>['ana', 'beto', 'carla'],
+        jugadores: jugadores,
+        nombreEquipo: 'Halcones',
+      );
+
+      final LineaBateador ana = d.bateadores[0];
+      final LineaBateador beto = d.bateadores[1];
+      final LineaBateador carla = d.bateadores[2];
+      // Ana: el triple es su único turno; la golpeada no cuenta.
+      expect((ana.alBat, ana.hits, ana.carreras), (1, 1, 1));
+      // Beto: el sacrificio no cuenta pero la selección sí; impulsó con el SF.
+      expect((beto.alBat, beto.hits, beto.impulsadas), (1, 0, 1));
+      // Carla: solo fue golpeada, sin turnos oficiales.
+      expect(carla.alBat, 0);
+      expect(d.totales.alBat, 2);
+
+      expect(d.golpeados, <VecesDeJugador>[
+        (nombre: 'Ana', veces: 1),
+        (nombre: 'Carla', veces: 1),
+      ]);
+      expect(d.elevadosSacrificio, <VecesDeJugador>[
+        (nombre: 'Beto', veces: 1),
+      ]);
+    });
+
+    test('sin golpeados ni sacrificios las notas quedan vacías', () {
+      final DatosBoxScore d = construirBoxScore(
+        juego: conTurnos(
+          juego(),
+          simular(<Turno>[('ana', s)], mitad: Mitad.baja).eventos,
+        ),
+        orden: <String>['ana'],
+        jugadores: jugadores,
+        nombreEquipo: 'Halcones',
+      );
+
+      expect(d.golpeados, isEmpty);
+      expect(d.elevadosSacrificio, isEmpty);
+    });
+
+    test('quien fue golpeado varias veces lleva el conteo', () {
+      final DatosBoxScore d = construirBoxScore(
+        juego: conTurnos(
+          juego(),
+          simular(<Turno>[
+            ('ana', TipoResultado.bateadorGolpeado),
+            ('beto', k),
+            ('carla', k),
+            ('beto', k), // tercer out: se limpia la entrada
+            ('ana', TipoResultado.bateadorGolpeado),
+            ('beto', TipoResultado.bateadorGolpeado),
+          ], mitad: Mitad.baja).eventos,
+        ),
+        orden: <String>['ana', 'beto', 'carla'],
+        jugadores: jugadores,
+        nombreEquipo: 'Halcones',
+      );
+
+      expect(d.golpeados, <VecesDeJugador>[
+        (nombre: 'Ana', veces: 2),
+        (nombre: 'Beto', veces: 1),
+      ]);
+    });
+
     test('el visitante va arriba en el marcador por entrada', () {
       List<String> nombres(bool locales) => construirBoxScore(
         juego: conTurnos(

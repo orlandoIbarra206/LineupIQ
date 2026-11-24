@@ -116,6 +116,35 @@ abstract final class MaquinaJuego {
       ];
     }
 
+    // Elevado de sacrificio: anota el corredor de tercera; los demás se quedan.
+    List<MovimientoCorredor> anotaElDeTercera() => <MovimientoCorredor>[
+      for (final (UbicacionCorredor base, String id) in corredores)
+        MovimientoCorredor(
+          jugadorId: id,
+          desde: base,
+          hasta: base == UbicacionCorredor.tercera
+              ? UbicacionCorredor.home
+              : base,
+        ),
+    ];
+
+    // Jugada de selección: la defensa saca al corredor más adelantado; los
+    // demás avanzan solo si el bateador los fuerza (como en una base por
+    // bolas). Si la defensa eligió otra cosa, se corrige a mano.
+    List<MovimientoCorredor> sacanAlMasAdelantado() {
+      final List<MovimientoCorredor> forzados = avanzanForzados();
+      return <MovimientoCorredor>[
+        for (int i = 0; i < forzados.length; i++)
+          i == 0
+              ? MovimientoCorredor(
+                  jugadorId: forzados[i].jugadorId,
+                  desde: forzados[i].desde,
+                  hasta: UbicacionCorredor.out,
+                )
+              : forzados[i],
+      ];
+    }
+
     MovimientoCorredor bateador(UbicacionCorredor hasta) => MovimientoCorredor(
       jugadorId: bateadorId,
       desde: UbicacionCorredor.bateo,
@@ -139,7 +168,8 @@ abstract final class MaquinaJuego {
         ...avanzan(4),
         bateador(UbicacionCorredor.home),
       ],
-      TipoResultado.basePorBolas => <MovimientoCorredor>[
+      TipoResultado.basePorBolas ||
+      TipoResultado.bateadorGolpeado => <MovimientoCorredor>[
         ...avanzanForzados(),
         bateador(UbicacionCorredor.primera),
       ],
@@ -147,8 +177,34 @@ abstract final class MaquinaJuego {
         ...seQuedan(),
         bateador(UbicacionCorredor.out),
       ],
+      TipoResultado.elevadoSacrificio => <MovimientoCorredor>[
+        ...anotaElDeTercera(),
+        bateador(UbicacionCorredor.out),
+      ],
+      TipoResultado.jugadaSeleccion => <MovimientoCorredor>[
+        ...sacanAlMasAdelantado(),
+        bateador(UbicacionCorredor.primera),
+      ],
     };
   }
+
+  /// Si [resultado] se puede anotar en esta [situacion]. Sirve para deshabilitar
+  /// el botón en la captura; [resolver] lo exige igual con una [FallaRegla].
+  ///
+  /// - **Elevado de sacrificio**: con menos de dos outs y un corredor en
+  ///   tercera (es el que anota). Con dos outs no existe: sería el tercer out.
+  /// - **Jugada de selección**: con al menos un corredor en base; sin
+  ///   corredores no hay a quién elegir.
+  /// - Los demás resultados siempre se pueden anotar.
+  static bool puedeRegistrar(
+    SituacionJuego situacion,
+    TipoResultado resultado,
+  ) => switch (resultado) {
+    TipoResultado.elevadoSacrificio =>
+      situacion.outs < 2 && situacion.bases.tercera != null,
+    TipoResultado.jugadaSeleccion => !situacion.bases.estaVacia,
+    _ => true,
+  };
 
   /// Lugar en el recorrido: 0 cajón de bateo, 1 a 3 bases, 4 home.
   static int _rango(UbicacionCorredor u) => switch (u) {
@@ -282,6 +338,49 @@ abstract final class MaquinaJuego {
       throw const FallaRegla(
         'No se anota carrera en la jugada en que el bateador hace el tercer out',
       );
+    }
+
+    // Reglas propias de los resultados de la fase 6h. Se comprueban también al
+    // releer eventos guardados.
+    if (resultado == TipoResultado.elevadoSacrificio) {
+      if (situacion.outs >= 2) {
+        throw const FallaRegla(
+          'No hay elevado de sacrificio con dos outs: sería el tercer out',
+        );
+      }
+      if (!bateadorOut) {
+        throw const FallaRegla(
+          'En un elevado de sacrificio el bateador es out',
+        );
+      }
+      if (carreras == 0) {
+        throw const FallaRegla(
+          'Un elevado de sacrificio necesita que anote al menos una carrera',
+        );
+      }
+    }
+    if (resultado == TipoResultado.jugadaSeleccion) {
+      if (situacion.bases.estaVacia) {
+        throw const FallaRegla(
+          'Una jugada de selección necesita al menos un corredor en base',
+        );
+      }
+      final UbicacionCorredor destinoDelBateador = movimientos
+          .singleWhere(
+            (MovimientoCorredor m) => m.desde == UbicacionCorredor.bateo,
+          )
+          .hasta;
+      if (destinoDelBateador != UbicacionCorredor.primera) {
+        throw const FallaRegla(
+          'En una jugada de selección el bateador llega a primera',
+        );
+      }
+      // Se asume un out forzado: si hace el tercer out, ninguna carrera cuenta.
+      if (situacion.outs + outs >= 3 && carreras > 0) {
+        throw const FallaRegla(
+          'No se anota carrera si la jugada de selección hace el tercer out',
+        );
+      }
     }
 
     return Jugada(

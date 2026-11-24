@@ -184,8 +184,13 @@ Future<Uint8List> generarPdfBoxScore(
         titulo(textos.boxScore),
         if (datos.sinTurnos)
           pw.Text(textos.sinTurnos, style: base.copyWith(color: tenue))
-        else
+        else ...<pw.Widget>[
           tablaBoxScore,
+          if (textos.notas.isNotEmpty) ...<pw.Widget>[
+            pw.SizedBox(height: 6),
+            pw.Text(textos.notas, style: chico.copyWith(fontSize: 9)),
+          ],
+        ],
       ],
     ),
   );

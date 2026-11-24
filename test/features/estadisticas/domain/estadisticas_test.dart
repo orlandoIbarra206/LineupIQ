@@ -23,6 +23,9 @@ void main() {
   const TipoResultado k = TipoResultado.ponche;
   const TipoResultado o = TipoResultado.out;
   const TipoResultado e = TipoResultado.error;
+  const TipoResultado hbp = TipoResultado.bateadorGolpeado;
+  const TipoResultado sf = TipoResultado.elevadoSacrificio;
+  const TipoResultado fc = TipoResultado.jugadaSeleccion;
 
   group('formatearPromedio', () {
     test('tres decimales sin cero inicial', () {
@@ -143,6 +146,84 @@ void main() {
       expect(r.alBat, 2);
       expect(r.hits, 0);
       expect(formatearPromedio(r.avg), '.000');
+    });
+
+    test('el bateador golpeado no es turno al bat y sí cuenta para OBP', () {
+      // 1B, Out, K, Out y un HBP: AB = 4, H = 1. AVG = 1/4 = .250.
+      // OBP = (1+0+1)/(4+0+1+0) = 2/5 = .400. SLG = 1/4 = .250. OPS = .650.
+      final EstadisticasResumen r = calculadora.calcular(
+        eventos(<TipoResultado>[s, o, k, o, hbp]),
+      );
+      expect(r.turnos, 5);
+      expect(r.golpeados, 1);
+      expect(r.alBat, 4);
+      expect(formatearPromedio(r.avg), '.250');
+      expect(formatearPromedio(r.obp), '.400');
+      expect(formatearPromedio(r.slg), '.250');
+      expect(formatearPromedio(r.ops), '.650');
+    });
+
+    test('el elevado de sacrificio no es turno al bat y baja el OBP', () {
+      // 1B, Out, K, Out y un SF: AB = 4, H = 1. AVG = .250.
+      // OBP = 1/(4+0+0+1) = 1/5 = .200 (el SF solo entra en el divisor).
+      // SLG = 1/4 = .250. OPS = .450.
+      final EstadisticasResumen r = calculadora.calcular(
+        eventos(<TipoResultado>[s, o, k, o, sf]),
+      );
+      expect(r.elevadosSacrificio, 1);
+      expect(r.alBat, 4);
+      expect(formatearPromedio(r.avg), '.250');
+      expect(formatearPromedio(r.obp), '.200');
+      expect(formatearPromedio(r.slg), '.250');
+      expect(formatearPromedio(r.ops), '.450');
+    });
+
+    test(
+      'quien solo tiene un sacrificio: AVG, SLG y OPS sin dato, OBP .000',
+      () {
+        // AB = 0, así que AVG y SLG no existen. La fórmula OBP = 0/(0+0+0+1)
+        // sí tiene divisor: .000 es el valor oficial, no un dato inventado.
+        final EstadisticasResumen r = calculadora.calcular(
+          eventos(<TipoResultado>[sf]),
+        );
+        expect(r.alBat, 0);
+        expect(r.avg, isNull);
+        expect(r.slg, isNull);
+        expect(r.ops, isNull);
+        expect(formatearPromedio(r.obp), '.000');
+      },
+    );
+
+    test('la jugada de selección es turno oficial sin hit', () {
+      // FC, FC, 1B: AB = 3, H = 1. AVG = 1/3 = .333. OBP = 1/3 = .333.
+      final EstadisticasResumen r = calculadora.calcular(
+        eventos(<TipoResultado>[fc, fc, s]),
+      );
+      expect(r.jugadasSeleccion, 2);
+      expect(r.alBat, 3);
+      expect(r.hits, 1);
+      expect(formatearPromedio(r.avg), '.333');
+      expect(formatearPromedio(r.obp), '.333');
+    });
+
+    test('todos los resultados juntos cuadran con los turnos', () {
+      // 1B, 2B, K, Out, BB, HBP, SF, FC, HR: 9 turnos.
+      // AB = 9 − BB − HBP − SF = 6 (1B, 2B, K, Out, FC, HR). H = 3. TB = 7.
+      // AVG = 3/6 = .500.  OBP = (3+1+1)/(6+1+1+1) = 5/9 = .556.
+      // SLG = 7/6 = 1.167. OPS = .556 + 1.167 = 1.722.
+      final EstadisticasResumen r = calculadora.calcular(
+        eventos(<TipoResultado>[s, d, k, o, bb, hbp, sf, fc, hr]),
+      );
+      expect(r.turnos, 9);
+      expect(r.alBat, 6);
+      expect(
+        r.alBat + r.basesPorBolas + r.golpeados + r.elevadosSacrificio,
+        r.turnos,
+      );
+      expect(formatearPromedio(r.avg), '.500');
+      expect(formatearPromedio(r.obp), '.556');
+      expect(formatearPromedio(r.slg), '1.167');
+      expect(formatearPromedio(r.ops), '1.722');
     });
 
     test('suma las carreras impulsadas', () {

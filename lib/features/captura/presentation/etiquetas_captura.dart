@@ -1,6 +1,8 @@
 import '../../../core/domain/enums.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../design_system/design_system.dart';
+import '../domain/maquina_juego.dart';
+import '../domain/situacion_juego.dart';
 
 /// Textos de la captura en vivo.
 extension EtiquetasCaptura on AppLocalizations {
@@ -14,6 +16,9 @@ extension EtiquetasCaptura on AppLocalizations {
     TipoResultado.ponche => resultadoCodigoPonche,
     TipoResultado.out => resultadoCodigoOut,
     TipoResultado.error => resultadoCodigoError,
+    TipoResultado.bateadorGolpeado => resultadoCodigoBateadorGolpeado,
+    TipoResultado.elevadoSacrificio => resultadoCodigoElevadoSacrificio,
+    TipoResultado.jugadaSeleccion => resultadoCodigoJugadaSeleccion,
   };
 
   /// Nombre completo del resultado, para el lector de pantalla y los avisos.
@@ -26,6 +31,17 @@ extension EtiquetasCaptura on AppLocalizations {
     TipoResultado.ponche => resultadoNombrePonche,
     TipoResultado.out => resultadoNombreOut,
     TipoResultado.error => resultadoNombreError,
+    TipoResultado.bateadorGolpeado => resultadoNombreBateadorGolpeado,
+    TipoResultado.elevadoSacrificio => resultadoNombreElevadoSacrificio,
+    TipoResultado.jugadaSeleccion => resultadoNombreJugadaSeleccion,
+  };
+
+  /// Qué le falta a la situación para poder anotar [r], para el lector de
+  /// pantalla cuando el botón está deshabilitado. `null` si no hay restricción.
+  String? motivoNoDisponible(TipoResultado r) => switch (r) {
+    TipoResultado.elevadoSacrificio => resultadoNoDisponibleElevadoSacrificio,
+    TipoResultado.jugadaSeleccion => resultadoNoDisponibleJugadaSeleccion,
+    _ => null,
   };
 
   String etiquetaBase(UbicacionCorredor base) => switch (base) {
@@ -41,7 +57,8 @@ extension EtiquetasCaptura on AppLocalizations {
       mitad == Mitad.alta ? mitadAlta : mitadBaja;
 }
 
-/// Orden de los resultados en la cuadrícula de 4 × 2 del diseño.
+/// Orden de los resultados en la cuadrícula: los ocho del diseño en 4 × 2 y,
+/// en una tercera fila, HBP, SF y FC.
 const List<TipoResultado> resultadosEnCuadricula = <TipoResultado>[
   TipoResultado.sencillo,
   TipoResultado.doble,
@@ -51,15 +68,35 @@ const List<TipoResultado> resultadosEnCuadricula = <TipoResultado>[
   TipoResultado.ponche,
   TipoResultado.out,
   TipoResultado.error,
+  TipoResultado.bateadorGolpeado,
+  TipoResultado.elevadoSacrificio,
+  TipoResultado.jugadaSeleccion,
 ];
 
 /// Opciones de la cuadrícula, con el código corto visible y el nombre completo
-/// para el lector de pantalla.
-List<LiqResultOption> opcionesDeResultado(AppLocalizations l10n) =>
-    <LiqResultOption>[
-      for (final TipoResultado r in resultadosEnCuadricula)
-        LiqResultOption(
-          label: l10n.codigoResultado(r),
-          semanticLabel: l10n.nombreResultado(r),
-        ),
-    ];
+/// para el lector de pantalla. Con [situacion], los resultados que no se
+/// pueden anotar ahora (ver [MaquinaJuego.puedeRegistrar]) quedan
+/// deshabilitados y explican por qué.
+List<LiqResultOption> opcionesDeResultado(
+  AppLocalizations l10n, {
+  SituacionJuego? situacion,
+}) => <LiqResultOption>[
+  for (final TipoResultado r in resultadosEnCuadricula)
+    _opcion(l10n, r, situacion),
+];
+
+LiqResultOption _opcion(
+  AppLocalizations l10n,
+  TipoResultado r,
+  SituacionJuego? situacion,
+) {
+  final bool disponible =
+      situacion == null || MaquinaJuego.puedeRegistrar(situacion, r);
+  return LiqResultOption(
+    label: l10n.codigoResultado(r),
+    semanticLabel: disponible
+        ? l10n.nombreResultado(r)
+        : (l10n.motivoNoDisponible(r) ?? l10n.nombreResultado(r)),
+    enabled: disponible,
+  );
+}

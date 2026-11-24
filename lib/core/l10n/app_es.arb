@@ -298,6 +298,9 @@
   "resultadoCodigoPonche": "K",
   "resultadoCodigoOut": "Out",
   "resultadoCodigoError": "Error",
+  "resultadoCodigoBateadorGolpeado": "HBP",
+  "resultadoCodigoElevadoSacrificio": "SF",
+  "resultadoCodigoJugadaSeleccion": "FC",
   "resultadoNombreSencillo": "Sencillo",
   "resultadoNombreDoble": "Doble",
   "resultadoNombreTriple": "Triple",
@@ -306,6 +309,24 @@
   "resultadoNombrePonche": "Ponche",
   "resultadoNombreOut": "Out",
   "resultadoNombreError": "Error",
+  "resultadoNombreBateadorGolpeado": "Bateador golpeado",
+  "resultadoNombreElevadoSacrificio": "Elevado de sacrificio",
+  "resultadoNombreJugadaSeleccion": "Jugada de selección",
+  "resultadoNoDisponibleElevadoSacrificio": "Elevado de sacrificio, no disponible: necesita un corredor en tercera y menos de dos outs",
+  "resultadoNoDisponibleJugadaSeleccion": "Jugada de selección, no disponible: necesita al menos un corredor en base",
+  "boxScoreNotaGolpeados": "Golpeados (HBP): {nombres}",
+  "@boxScoreNotaGolpeados": {
+    "placeholders": {
+      "nombres": { "type": "String" }
+    }
+  },
+  "boxScoreNotaSacrificios": "Elevados de sacrificio (SF): {nombres}",
+  "@boxScoreNotaSacrificios": {
+    "placeholders": {
+      "nombres": { "type": "String" }
+    }
+  },
+  "capturaAyudaResultados": "HBP: bateador golpeado. SF: elevado de sacrificio, con un corredor en 3.ª y menos de dos outs. FC: jugada de selección, con un corredor en base.",
 
   "corregirTitulo": "Corregir corredores",
   "corregirSubtitulo": "{resultado} de {jugador}. ¿Qué pasó con cada corredor?",
@@ -338,7 +359,7 @@
   "destinoAnota": "Anota",
   "destinoOut": "Out",
   "botonAplicarCorreccion": "Aplicar corrección",
-  "errorCorreccionInvalida": "Esa combinación no es posible: dos corredores no pueden quedar en la misma base, ni uno rebasar a otro, ni pasar de tres outs.",
+  "errorCorreccionInvalida": "Esa combinación no es posible: dos corredores no pueden quedar en la misma base, ni uno rebasar a otro, ni pasar de tres outs. Un elevado de sacrificio necesita que anote una carrera.",
 
   "confirmarTerminarTitulo": "¿Terminar el juego?",
   "confirmarTerminarMensaje": "Quedará finalizado con el marcador {nosotros} a {rival}. Ya no se podrán anotar más turnos.",

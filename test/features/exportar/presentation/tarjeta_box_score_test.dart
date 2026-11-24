@@ -170,6 +170,32 @@ void main() {
     expect(find.text('Hecho con LineupIQ'), findsOneWidget);
   });
 
+  testWidgets(
+    'la tarjeta anota quién fue golpeado y quién hizo un sacrificio',
+    (tester) async {
+      tester.view.physicalSize = const Size(600, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        tarjeta(datosDeEjemplo(conGolpeados: true), GlobalKey()),
+      );
+      expect(
+        find.text(
+          'Golpeados (HBP): Ana Ejemplo · '
+          'Elevados de sacrificio (SF): Beto Ejemplo',
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+
+      // Sin ellos no hay nota.
+      await tester.pumpWidget(tarjeta(datosDeEjemplo(), GlobalKey()));
+      expect(find.textContaining('Golpeados'), findsNothing);
+      expect(find.textContaining('sacrificio'), findsNothing);
+    },
+  );
+
   testWidgets('capturar una vista previa que no existe lanza una falla', (
     tester,
   ) async {

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../tokens/liq_tokens.dart';
@@ -6,13 +8,22 @@ import 'liq_pressable.dart';
 /// Un resultado de turno al bat tal como se muestra (1B, 2B, K…).
 @immutable
 class LiqResultOption {
-  const LiqResultOption({required this.label, required this.semanticLabel});
+  const LiqResultOption({
+    required this.label,
+    required this.semanticLabel,
+    this.enabled = true,
+  });
 
   /// Código corto visible, por ejemplo "1B".
   final String label;
 
-  /// Nombre completo para el lector de pantalla, por ejemplo "Sencillo".
+  /// Nombre completo para el lector de pantalla, por ejemplo "Sencillo". Si la
+  /// opción está deshabilitada conviene que diga por qué.
   final String semanticLabel;
+
+  /// Con `false` solo esta opción queda deshabilitada (por ejemplo, un elevado
+  /// de sacrificio sin corredor en tercera).
+  final bool enabled;
 }
 
 /// Botón de resultado de la captura en vivo: la acción más tocada de la app.
@@ -79,7 +90,8 @@ class LiqResultButton extends StatelessWidget {
   }
 }
 
-/// Cuadrícula de botones de resultado (4 × 2 en el diseño).
+/// Cuadrícula de botones de resultado (4 × 2 en el diseño). Si la última fila
+/// queda incompleta, sus botones se reparten todo el ancho.
 class LiqResultGrid extends StatelessWidget {
   const LiqResultGrid({
     super.key,
@@ -112,18 +124,20 @@ class LiqResultGrid extends StatelessWidget {
           if (r > 0) SizedBox(height: gap),
           Row(
             children: <Widget>[
-              for (int c = 0; c < columns; c++) ...<Widget>[
+              for (
+                int c = 0;
+                c < math.min(columns, options.length - r * columns);
+                c++
+              ) ...<Widget>[
                 if (c > 0) SizedBox(width: gap),
                 Expanded(
-                  child: r * columns + c < options.length
-                      ? LiqResultButton(
-                          option: options[r * columns + c],
-                          selected: selectedIndex == r * columns + c,
-                          onPressed: enabled
-                              ? () => onSelected(r * columns + c)
-                              : null,
-                        )
-                      : const SizedBox.shrink(),
+                  child: LiqResultButton(
+                    option: options[r * columns + c],
+                    selected: selectedIndex == r * columns + c,
+                    onPressed: enabled && options[r * columns + c].enabled
+                        ? () => onSelected(r * columns + c)
+                        : null,
+                  ),
                 ),
               ],
             ],

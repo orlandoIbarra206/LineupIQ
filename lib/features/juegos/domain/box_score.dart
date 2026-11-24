@@ -34,6 +34,10 @@ final class LineaBateador {
   final int ponches;
 }
 
+/// Cuántas veces le pasó algo a un bateador en el juego (por ejemplo, cuántas
+/// veces fue golpeado).
+typedef VecesDeJugador = ({String nombre, int veces});
+
 /// Carreras de un equipo por entrada.
 final class LineaEntradas {
   const LineaEntradas({
@@ -67,6 +71,8 @@ final class DatosBoxScore {
     required this.bateadores,
     required this.totales,
     required this.sinTurnos,
+    this.golpeados = const <VecesDeJugador>[],
+    this.elevadosSacrificio = const <VecesDeJugador>[],
   });
 
   final Juego juego;
@@ -92,6 +98,14 @@ final class DatosBoxScore {
 
   /// No se anotó un solo turno: no hay box score que mostrar.
   final bool sinTurnos;
+
+  /// Quiénes fueron golpeados por el lanzamiento (HBP) y cuántas veces. Ni el
+  /// golpeado ni el elevado de sacrificio son turno oficial al bat, así que sin
+  /// estas notas esos turnos no se verían en la tabla.
+  final List<VecesDeJugador> golpeados;
+
+  /// Quiénes conectaron un elevado de sacrificio (SF) y cuántas veces.
+  final List<VecesDeJugador> elevadosSacrificio;
 
   int get nosotros => marcador.nosotros;
   int get rival => marcador.rival;
@@ -160,6 +174,14 @@ DatosBoxScore construirBoxScore({
   int suma(int Function(LineaBateador l) campo) =>
       bateadores.fold(0, (int a, LineaBateador l) => a + campo(l));
 
+  // Solo quienes tienen al menos una, en el orden al bat.
+  List<VecesDeJugador> quienes(int Function(EstadisticasResumen r) campo) =>
+      <VecesDeJugador>[
+        for (final String id in ids)
+          if (stats[id] != null && campo(stats[id]!) > 0)
+            (nombre: jugadores[id]?.nombre ?? '—', veces: campo(stats[id]!)),
+      ];
+
   return DatosBoxScore(
     juego: juego.juego,
     nombreEquipo: nombreEquipo,
@@ -181,5 +203,9 @@ DatosBoxScore construirBoxScore({
       ponches: suma((LineaBateador l) => l.ponches),
     ),
     sinTurnos: juego.eventos.isEmpty,
+    golpeados: quienes((EstadisticasResumen r) => r.golpeados),
+    elevadosSacrificio: quienes(
+      (EstadisticasResumen r) => r.elevadosSacrificio,
+    ),
   );
 }

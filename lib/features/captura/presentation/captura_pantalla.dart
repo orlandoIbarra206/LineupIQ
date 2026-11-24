@@ -253,6 +253,11 @@ class _Captura extends ConsumerWidget {
                                 ),
                               ),
                             ],
+                            SizedBox(height: tokens.space.s16),
+                            Text(
+                              l10n.capturaAyudaResultados,
+                              style: tokens.text.bodySmall,
+                            ),
                           ],
                         ),
                       ),
@@ -288,7 +293,10 @@ class _Captura extends ConsumerWidget {
                           ),
                         ),
                       LiqResultGrid(
-                        options: opcionesDeResultado(l10n),
+                        options: opcionesDeResultado(
+                          l10n,
+                          situacion: vista.situacion,
+                        ),
                         enabled: !bloqueado,
                         selectedIndex: ultimo == null
                             ? null

@@ -17,6 +17,9 @@ final class EstadisticasResumen {
     this.ponches = 0,
     this.outs = 0,
     this.errores = 0,
+    this.golpeados = 0,
+    this.elevadosSacrificio = 0,
+    this.jugadasSeleccion = 0,
     this.carrerasImpulsadas = 0,
   });
 
@@ -30,10 +33,21 @@ final class EstadisticasResumen {
   final int ponches;
   final int outs;
   final int errores;
+
+  /// Veces golpeado por el lanzamiento (HBP).
+  final int golpeados;
+
+  /// Elevados de sacrificio (SF).
+  final int elevadosSacrificio;
+
+  /// Jugadas de selección (FC). Cuentan como turno oficial al bat.
+  final int jugadasSeleccion;
   final int carrerasImpulsadas;
 
-  /// Turnos oficiales al bat (AB): todo menos la base por bolas.
-  int get alBat => turnos - basesPorBolas;
+  /// Turnos oficiales al bat (AB): todo menos la base por bolas, el bateador
+  /// golpeado y el elevado de sacrificio. Un error y una jugada de selección
+  /// sí cuentan (sin hit).
+  int get alBat => turnos - basesPorBolas - golpeados - elevadosSacrificio;
 
   int get hits => sencillos + dobles + triples + jonrones;
 
@@ -43,11 +57,10 @@ final class EstadisticasResumen {
   /// AVG = H / AB.
   double? get avg => alBat == 0 ? null : hits / alBat;
 
-  /// OBP = (H + BB) / (AB + BB). Sin HBP ni SF mientras no existan en el
-  /// modelo (fase 6h).
+  /// OBP = (H + BB + HBP) / (AB + BB + HBP + SF).
   double? get obp {
-    final int base = alBat + basesPorBolas;
-    return base == 0 ? null : (hits + basesPorBolas) / base;
+    final int base = alBat + basesPorBolas + golpeados + elevadosSacrificio;
+    return base == 0 ? null : (hits + basesPorBolas + golpeados) / base;
   }
 
   /// SLG = TB / AB.
@@ -78,6 +91,9 @@ final class CalculadoraEstadisticas {
     int ponches = 0;
     int outs = 0;
     int errores = 0;
+    int golpeados = 0;
+    int sacrificios = 0;
+    int selecciones = 0;
     int impulsadas = 0;
 
     for (final EventoTurno e in eventos) {
@@ -100,6 +116,12 @@ final class CalculadoraEstadisticas {
           outs++;
         case TipoResultado.error:
           errores++;
+        case TipoResultado.bateadorGolpeado:
+          golpeados++;
+        case TipoResultado.elevadoSacrificio:
+          sacrificios++;
+        case TipoResultado.jugadaSeleccion:
+          selecciones++;
       }
     }
 
@@ -113,6 +135,9 @@ final class CalculadoraEstadisticas {
       ponches: ponches,
       outs: outs,
       errores: errores,
+      golpeados: golpeados,
+      elevadosSacrificio: sacrificios,
+      jugadasSeleccion: selecciones,
       carrerasImpulsadas: impulsadas,
     );
   }

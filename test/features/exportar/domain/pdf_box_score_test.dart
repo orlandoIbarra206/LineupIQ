@@ -57,6 +57,21 @@ void main() {
       },
     );
 
+    test('la nota de golpeados y sacrificios va en el PDF', () async {
+      final DatosBoxScore datos = datosDeEjemplo(conGolpeados: true);
+      final TextosBoxScore textos = textosDeEjemplo(datos);
+      expect(textos.notas, contains('Golpeados (HBP): Ana Ejemplo'));
+
+      final (Uint8List pdf, List<String> avisos) = await generar(datos, textos);
+
+      expect(paginas(pdf), 1);
+      expect(avisos, isEmpty, reason: avisos.join('\n'));
+      // Con la nota el PDF lleva más texto que sin ella.
+      final DatosBoxScore sin = datosDeEjemplo();
+      final Uint8List base = (await generar(sin, textosDeEjemplo(sin))).$1;
+      expect(pdf.length, greaterThan(base.length));
+    });
+
     test('acentos, eñes y la raya se dibujan sin avisos de fuente', () async {
       final DatosBoxScore datos = datosDeEjemplo();
       final TextosBoxScore textos = TextosBoxScore(

@@ -21,6 +21,7 @@ final class TextosBoxScore {
     required this.totales,
     required this.sinTurnos,
     required this.pie,
+    this.notas = '',
   });
 
   /// "Halcones de Ejemplo 4 – 2 Cuervos".
@@ -53,4 +54,7 @@ final class TextosBoxScore {
 
   /// Pie de página ("Hecho con LineupIQ").
   final String pie;
+
+  /// Nota bajo el box score ("Golpeados (HBP): Carla"). Vacía si no hay.
+  final String notas;
 }

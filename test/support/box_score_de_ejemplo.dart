@@ -15,6 +15,10 @@ DatosBoxScore datosDeEjemplo({
   int entradasProgramadas = 7,
   bool locales = true,
   bool conTurnos = true,
+
+  /// Añade un golpeado (Ana) y un elevado de sacrificio (Beto) al final: el
+  /// marcador pasa a 3 – 1.
+  bool conGolpeados = false,
 }) {
   final Juego juego = Juego(
     id: 'juego',
@@ -39,6 +43,10 @@ DatosBoxScore datosDeEjemplo({
           ('beto', TipoResultado.ponche),
           ('carla', TipoResultado.sencillo),
           ('dani', TipoResultado.basePorBolas),
+          if (conGolpeados) ...<Turno>[
+            ('ana', TipoResultado.bateadorGolpeado),
+            ('beto', TipoResultado.elevadoSacrificio),
+          ],
         ], mitad: juego.nuestraMitad).eventos
       : const <EventoTurno>[];
   const List<CarreraRival> rival = <CarreraRival>[
@@ -92,4 +100,11 @@ TextosBoxScore textosDeEjemplo(DatosBoxScore datos) => TextosBoxScore(
   totales: 'Totales',
   sinTurnos: 'Todavía no hay turnos anotados.',
   pie: 'Hecho con LineupIQ',
+  notas: <String>[
+    if (datos.golpeados.isNotEmpty)
+      'Golpeados (HBP): ${datos.golpeados.map((v) => v.nombre).join(', ')}',
+    if (datos.elevadosSacrificio.isNotEmpty)
+      'Elevados de sacrificio (SF): '
+          '${datos.elevadosSacrificio.map((v) => v.nombre).join(', ')}',
+  ].join(' · '),
 );

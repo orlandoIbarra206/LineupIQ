@@ -95,9 +95,11 @@ enum Mitad {
       _deCodigo(values, (Mitad v) => v.codigo, texto);
 }
 
-/// Resultado de un turno al bat (los ocho del diseño entregado).
+/// Resultado de un turno al bat: los ocho del diseño entregado y, desde la
+/// fase 6h, tres más.
 ///
-/// HBP, elevado de sacrificio y fielder's choice se añaden en la fase 6h.
+/// Los códigos son texto estable, así que añadir resultados no exige migrar la
+/// base de datos.
 enum TipoResultado {
   sencillo('SENCILLO'),
   doble('DOBLE'),
@@ -106,7 +108,20 @@ enum TipoResultado {
   basePorBolas('BASE_POR_BOLAS'),
   ponche('PONCHE'),
   out('OUT'),
-  error('ERROR');
+  error('ERROR'),
+
+  /// Bateador golpeado (HBP): llega a primera como en una base por bolas. No
+  /// es turno oficial al bat.
+  bateadorGolpeado('BATEADOR_GOLPEADO'),
+
+  /// Elevado de sacrificio (SF): el bateador es out y, con menos de dos outs,
+  /// anota un corredor. No es turno oficial al bat.
+  elevadoSacrificio('ELEVADO_SACRIFICIO'),
+
+  /// Jugada de selección (FC, *fielder's choice*): el bateador llega a primera
+  /// porque la defensa eligió sacar a otro corredor. Sí es turno oficial al bat
+  /// y no es hit.
+  jugadaSeleccion('JUGADA_SELECCION');
 
   const TipoResultado(this.codigo);
   final String codigo;

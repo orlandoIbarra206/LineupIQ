@@ -29,6 +29,25 @@ double anchoMinimoTablas(
   etiquetaBox + 6 * _celdaBox,
 );
 
+/// Nota al pie del box score con quién fue golpeado (HBP) y quién conectó un
+/// elevado de sacrificio (SF): ninguno de los dos es turno al bat, así que la
+/// tabla por sí sola no los muestra. Vacía si no hubo ninguno.
+String notaBoxScore(AppLocalizations l10n, DatosBoxScore datos) {
+  String nombres(List<VecesDeJugador> lista) => lista
+      .map(
+        (VecesDeJugador v) =>
+            v.veces > 1 ? '${v.nombre} (${v.veces})' : v.nombre,
+      )
+      .join(', ');
+
+  return <String>[
+    if (datos.golpeados.isNotEmpty)
+      l10n.boxScoreNotaGolpeados(nombres(datos.golpeados)),
+    if (datos.elevadosSacrificio.isNotEmpty)
+      l10n.boxScoreNotaSacrificios(nombres(datos.elevadosSacrificio)),
+  ].join(' · ');
+}
+
 /// Factor por el que el usuario agranda el texto (1 = tamaño normal).
 double _escalaTexto(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(14) / 14;
@@ -269,8 +288,9 @@ class TablaBoxScore extends StatelessWidget {
 
     final double anchoCelda = _celdaBox * k;
     final LineaBateador totales = datos.totales;
+    final String nota = notaBoxScore(l10n, datos);
 
-    return _TablaAjustable(
+    final Widget tabla = _TablaAjustable(
       columnas: 6,
       anchoCelda: anchoCelda,
       anchoEtiquetaMinimo: etiquetaMinima * math.min(k, 1.5),
@@ -328,6 +348,18 @@ class TablaBoxScore extends StatelessWidget {
           ),
         ],
       ),
+    );
+
+    if (nota.isEmpty) return tabla;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        tabla,
+        Padding(
+          padding: EdgeInsets.only(top: tokens.space.s8),
+          child: Text(nota, style: tokens.text.bodySmall),
+        ),
+      ],
     );
   }
 }

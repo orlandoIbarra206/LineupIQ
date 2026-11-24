@@ -4,6 +4,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../equipo/presentation/etiquetas_equipo.dart';
 import '../../juegos/domain/box_score.dart';
 import '../../juegos/presentation/etiquetas_juego.dart';
+import '../../juegos/presentation/tablas_box_score.dart';
 import '../domain/textos_box_score.dart';
 
 /// Arma los textos del PDF y de la imagen con las cadenas localizadas y la
@@ -36,5 +37,6 @@ TextosBoxScore textosBoxScore(BuildContext context, DatosBoxScore datos) {
     totales: l10n.filaTotales,
     sinTurnos: l10n.boxScoreVacio,
     pie: l10n.exportarPie,
+    notas: notaBoxScore(l10n, datos),
   );
 }

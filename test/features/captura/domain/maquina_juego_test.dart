@@ -301,9 +301,12 @@ void main() {
   });
 
   group('invariantes en todas las combinaciones', () {
-    // 8 configuraciones de bases × 8 resultados × 3 cantidades de outs.
+    // 8 configuraciones de bases × 11 resultados × 3 cantidades de outs = 264.
+    // De ellas, 19 no existen: 16 elevados de sacrificio (sin corredor en
+    // tercera o con dos outs) y 3 jugadas de selección (bases vacías).
     test('cada jugada estándar es coherente y conserva a los jugadores', () {
       int comprobadas = 0;
+      int noDisponibles = 0;
       for (int mascara = 0; mascara < 8; mascara++) {
         for (final TipoResultado r in TipoResultado.values) {
           for (int outs = 0; outs <= 2; outs++) {
@@ -314,6 +317,17 @@ void main() {
               tercera: mascara & 4 != 0,
             );
             final String contexto = '$s con ${r.codigo}';
+            // `puedeRegistrar` y `resolver` coinciden: lo que el botón
+            // deshabilita, las reglas lo rechazan.
+            if (!MaquinaJuego.puedeRegistrar(s, r)) {
+              expect(
+                () => jugar(s, r),
+                throwsA(isA<FallaRegla>()),
+                reason: contexto,
+              );
+              noDisponibles++;
+              continue;
+            }
             final Jugada j = jugar(s, r);
 
             // Un movimiento por corredor más el del bateador.
@@ -359,7 +373,8 @@ void main() {
           }
         }
       }
-      expect(comprobadas, 192);
+      expect(comprobadas, 245);
+      expect(noDisponibles, 19);
     });
   });
 
@@ -828,6 +843,372 @@ void main() {
       // p9: error → turno oficial sin hit, sin impulsada.
       expect(formatearPromedio(r['p9']!.avg), '.000');
       expect(r['p9']!.carrerasImpulsadas, 0);
+    });
+  });
+
+  group('bateador golpeado (HBP)', () {
+    test('con bases vacías llega a primera, sin out ni carrera', () {
+      final Jugada j = jugar(sit(), TipoResultado.bateadorGolpeado);
+      expect(destinos(j), <String, String>{'bat': 'BATEO>B1'});
+      expect(j.outsGenerados, 0);
+      expect(j.carrerasAnotadas, 0);
+      expect(j.carrerasImpulsadas, 0);
+    });
+
+    test('solo avanzan los corredores forzados, como en la base por bolas', () {
+      expect(
+        destinos(jugar(sit(segunda: true), TipoResultado.bateadorGolpeado)),
+        <String, String>{'r2': 'B2>B2', 'bat': 'BATEO>B1'},
+      );
+      expect(
+        destinos(jugar(sit(primera: true), TipoResultado.bateadorGolpeado)),
+        <String, String>{'r1': 'B1>B2', 'bat': 'BATEO>B1'},
+      );
+    });
+
+    test('con bases llenas empuja una carrera y se impulsa', () {
+      final Jugada j = jugar(
+        sit(primera: true, segunda: true, tercera: true),
+        TipoResultado.bateadorGolpeado,
+      );
+      expect(destinos(j), <String, String>{
+        'r3': 'B3>HOME',
+        'r2': 'B2>B3',
+        'r1': 'B1>B2',
+        'bat': 'BATEO>B1',
+      });
+      expect(j.carrerasAnotadas, 1);
+      expect(j.carrerasImpulsadas, 1);
+    });
+  });
+
+  group('elevado de sacrificio (SF)', () {
+    test('anota el corredor de tercera, el bateador es out y se impulsa', () {
+      final SituacionJuego s = sit(tercera: true, carreras: 2);
+      final Jugada j = jugar(s, TipoResultado.elevadoSacrificio);
+      expect(destinos(j), <String, String>{
+        'r3': 'B3>HOME',
+        'bat': 'BATEO>OUT',
+      });
+      expect(j.outsGenerados, 1);
+      expect(j.carrerasAnotadas, 1);
+      expect(j.carrerasImpulsadas, 1);
+
+      final SituacionJuego despues = MaquinaJuego.aplicar(s, j);
+      expect(despues.outs, 1);
+      expect(despues.bases.estaVacia, isTrue);
+      expect(despues.carrerasNosotros, 3);
+    });
+
+    test('los demás corredores se quedan donde estaban', () {
+      final SituacionJuego s = sit(outs: 1, segunda: true, tercera: true);
+      final Jugada j = jugar(s, TipoResultado.elevadoSacrificio);
+      expect(destinos(j), <String, String>{
+        'r3': 'B3>HOME',
+        'r2': 'B2>B2',
+        'bat': 'BATEO>OUT',
+      });
+      final SituacionJuego despues = MaquinaJuego.aplicar(s, j);
+      expect(despues.outs, 2);
+      expect(despues.bases, const Bases(segunda: 'r2'));
+    });
+
+    test('sin corredor en tercera no existe', () {
+      for (final SituacionJuego s in <SituacionJuego>[
+        sit(),
+        sit(primera: true),
+        sit(primera: true, segunda: true),
+      ]) {
+        expect(
+          () => jugar(s, TipoResultado.elevadoSacrificio),
+          throwsA(isA<FallaRegla>()),
+          reason: '$s',
+        );
+      }
+    });
+
+    test('con dos outs no existe: sería el tercer out', () {
+      expect(
+        () =>
+            jugar(sit(outs: 2, tercera: true), TipoResultado.elevadoSacrificio),
+        throwsA(isA<FallaRegla>()),
+      );
+    });
+
+    test('una corrección que deja sin anotar a todos se rechaza', () {
+      expect(
+        () => jugar(
+          sit(tercera: true),
+          TipoResultado.elevadoSacrificio,
+          correccion: <MovimientoCorredor>[
+            mov('r3', b3, b3),
+            mov('bat', bateo, fuera),
+          ],
+        ),
+        throwsA(isA<FallaRegla>()),
+      );
+    });
+
+    test(
+      'una corrección puede mover a otro corredor mientras anote alguien',
+      () {
+        final Jugada j = jugar(
+          sit(segunda: true, tercera: true),
+          TipoResultado.elevadoSacrificio,
+          correccion: <MovimientoCorredor>[
+            mov('r3', b3, home),
+            mov('r2', b2, b3),
+            mov('bat', bateo, fuera),
+          ],
+        );
+        expect(j.carrerasAnotadas, 1);
+        expect(j.carrerasImpulsadas, 1);
+        expect(
+          MaquinaJuego.aplicar(sit(segunda: true, tercera: true), j).bases,
+          const Bases(tercera: 'r2'),
+        );
+      },
+    );
+  });
+
+  group('jugada de selección (FC)', () {
+    test(
+      'con un corredor en primera: sale el corredor y el bateador llega',
+      () {
+        final SituacionJuego s = sit(primera: true);
+        final Jugada j = jugar(s, TipoResultado.jugadaSeleccion);
+        expect(destinos(j), <String, String>{
+          'r1': 'B1>OUT',
+          'bat': 'BATEO>B1',
+        });
+        expect(j.outsGenerados, 1);
+        expect(j.carrerasAnotadas, 0);
+        expect(j.carrerasImpulsadas, 0);
+
+        final SituacionJuego despues = MaquinaJuego.aplicar(s, j);
+        expect(despues.outs, 1);
+        expect(despues.bases, const Bases(primera: 'bat'));
+      },
+    );
+
+    test(
+      'con bases llenas sale el de tercera y los demás avanzan una base',
+      () {
+        final Jugada j = jugar(
+          sit(primera: true, segunda: true, tercera: true),
+          TipoResultado.jugadaSeleccion,
+        );
+        expect(destinos(j), <String, String>{
+          'r3': 'B3>OUT',
+          'r2': 'B2>B3',
+          'r1': 'B1>B2',
+          'bat': 'BATEO>B1',
+        });
+        expect(j.carrerasAnotadas, 0);
+      },
+    );
+
+    test('solo avanzan los forzados por el bateador', () {
+      // Solo en tercera: nadie lo fuerza, la defensa lo saca en home.
+      expect(
+        destinos(jugar(sit(tercera: true), TipoResultado.jugadaSeleccion)),
+        <String, String>{'r3': 'B3>OUT', 'bat': 'BATEO>B1'},
+      );
+      // En 2.ª y 3.ª con primera libre: sale el de tercera, el de segunda se queda.
+      expect(
+        destinos(
+          jugar(
+            sit(segunda: true, tercera: true),
+            TipoResultado.jugadaSeleccion,
+          ),
+        ),
+        <String, String>{'r3': 'B3>OUT', 'r2': 'B2>B2', 'bat': 'BATEO>B1'},
+      );
+      // En 1.ª y 3.ª: sale el de tercera; el de primera lo fuerza el bateador.
+      expect(
+        destinos(
+          jugar(
+            sit(primera: true, tercera: true),
+            TipoResultado.jugadaSeleccion,
+          ),
+        ),
+        <String, String>{'r3': 'B3>OUT', 'r1': 'B1>B2', 'bat': 'BATEO>B1'},
+      );
+    });
+
+    test(
+      'con dos outs el out de la selección es el tercero y termina la mitad',
+      () {
+        final SituacionJuego s = sit(outs: 2, primera: true, entrada: 3);
+        final SituacionJuego despues = MaquinaJuego.aplicar(
+          s,
+          jugar(s, TipoResultado.jugadaSeleccion),
+        );
+        expect(despues.entrada, 4);
+        expect(despues.outs, 0);
+        expect(despues.bases.estaVacia, isTrue);
+      },
+    );
+
+    test('sin corredores en base no existe', () {
+      expect(
+        () => jugar(sit(), TipoResultado.jugadaSeleccion),
+        throwsA(isA<FallaRegla>()),
+      );
+    });
+
+    test('si la defensa no sacó a nadie, la corrección deja 0 outs', () {
+      final Jugada j = jugar(
+        sit(primera: true),
+        TipoResultado.jugadaSeleccion,
+        correccion: <MovimientoCorredor>[
+          mov('r1', b1, b2),
+          mov('bat', bateo, b1),
+        ],
+      );
+      expect(j.outsGenerados, 0);
+    });
+
+    test('anota el de tercera mientras sale otro: se impulsa la carrera', () {
+      final Jugada j = jugar(
+        sit(primera: true, tercera: true),
+        TipoResultado.jugadaSeleccion,
+        correccion: <MovimientoCorredor>[
+          mov('r3', b3, home),
+          mov('r1', b1, fuera),
+          mov('bat', bateo, b1),
+        ],
+      );
+      expect(j.carrerasAnotadas, 1);
+      expect(j.outsGenerados, 1);
+      expect(j.carrerasImpulsadas, 1);
+    });
+
+    test('si hace el tercer out no cuenta la carrera (out forzado)', () {
+      expect(
+        () => jugar(
+          sit(outs: 2, primera: true, tercera: true),
+          TipoResultado.jugadaSeleccion,
+          correccion: <MovimientoCorredor>[
+            mov('r3', b3, home),
+            mov('r1', b1, fuera),
+            mov('bat', bateo, b1),
+          ],
+        ),
+        throwsA(isA<FallaRegla>()),
+      );
+    });
+
+    test('el bateador siempre llega a primera: no se puede cambiar', () {
+      expect(
+        () => jugar(
+          sit(primera: true),
+          TipoResultado.jugadaSeleccion,
+          correccion: <MovimientoCorredor>[
+            mov('r1', b1, b2),
+            mov('bat', bateo, fuera),
+          ],
+        ),
+        throwsA(isA<FallaRegla>()),
+      );
+    });
+  });
+
+  group('disponibilidad de los resultados', () {
+    test('los ocho del diseño y HBP siempre se pueden anotar', () {
+      for (final TipoResultado r in TipoResultado.values) {
+        if (r == TipoResultado.elevadoSacrificio ||
+            r == TipoResultado.jugadaSeleccion) {
+          continue;
+        }
+        expect(
+          MaquinaJuego.puedeRegistrar(sit(outs: 2), r),
+          isTrue,
+          reason: r.codigo,
+        );
+      }
+    });
+
+    test('SF pide un corredor en tercera y menos de dos outs', () {
+      const TipoResultado sf = TipoResultado.elevadoSacrificio;
+      expect(MaquinaJuego.puedeRegistrar(sit(tercera: true), sf), isTrue);
+      expect(
+        MaquinaJuego.puedeRegistrar(sit(outs: 1, tercera: true), sf),
+        isTrue,
+      );
+      expect(
+        MaquinaJuego.puedeRegistrar(sit(outs: 2, tercera: true), sf),
+        isFalse,
+      );
+      expect(MaquinaJuego.puedeRegistrar(sit(segunda: true), sf), isFalse);
+      expect(MaquinaJuego.puedeRegistrar(sit(), sf), isFalse);
+    });
+
+    test('FC pide al menos un corredor en base', () {
+      const TipoResultado fc = TipoResultado.jugadaSeleccion;
+      expect(MaquinaJuego.puedeRegistrar(sit(), fc), isFalse);
+      expect(MaquinaJuego.puedeRegistrar(sit(primera: true), fc), isTrue);
+      expect(
+        MaquinaJuego.puedeRegistrar(sit(outs: 2, tercera: true), fc),
+        isTrue,
+      );
+    });
+  });
+
+  group('eventos guardados con los resultados nuevos', () {
+    test('una secuencia con HBP, SF y FC se deriva igual paso a paso', () {
+      final List<Turno> secuencia = <Turno>[
+        ('a', TipoResultado.triple), //  a en 3B
+        ('b', TipoResultado.elevadoSacrificio), //  a anota; b out (1 out)
+        ('c', TipoResultado.sencillo), //  c en 1B
+        ('d', TipoResultado.bateadorGolpeado), //  c a 2B, d en 1B
+        (
+          'e',
+          TipoResultado.jugadaSeleccion,
+        ), //  sale c; d a 2B; e en 1B (2 outs)
+      ];
+      final Simulacion sim = simular(secuencia);
+
+      expect(
+        sim.situaciones.last,
+        const SituacionJuego(
+          outs: 2,
+          bases: Bases(primera: 'e', segunda: 'd'),
+          turnosAlBat: 5,
+          carrerasNosotros: 1,
+        ),
+      );
+      for (int k = 0; k <= secuencia.length; k++) {
+        expect(
+          MaquinaJuego.derivar(sim.eventos.take(k)),
+          sim.situaciones[k],
+          reason: 'después de $k jugadas',
+        );
+      }
+    });
+
+    test('un elevado guardado sin carrera se rechaza al releerlo', () {
+      final EventoTurno malo = comoEvento(
+        const NuevoEventoTurno(
+          juegoId: 'juego',
+          jugadorId: 'bat',
+          resultado: TipoResultado.elevadoSacrificio,
+          entrada: 1,
+          mitad: Mitad.alta,
+          outsAntes: 0,
+          outsGenerados: 1,
+          carrerasAnotadas: 0,
+          carrerasImpulsadas: 0,
+          movimientos: <MovimientoCorredor>[
+            MovimientoCorredor(jugadorId: 'bat', desde: bateo, hasta: fuera),
+          ],
+        ),
+        1,
+      );
+      expect(
+        () => MaquinaJuego.derivar(<EventoTurno>[malo]),
+        throwsA(isA<FallaRegla>()),
+      );
     });
   });
 }

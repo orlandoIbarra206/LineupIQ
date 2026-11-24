@@ -385,6 +385,160 @@ void main() {
     });
   });
 
+  group('HBP, SF y FC', () {
+    LiqResultButton boton(WidgetTester tester, String codigo) => tester
+        .widget<LiqResultButton>(find.widgetWithText(LiqResultButton, codigo));
+
+    testApp(
+      'un bateador golpeado llega a primera y no cuenta como turno al bat',
+      (tester) async {
+        final BaseDeDatos db = await abrirApp(tester, conEquipo: true);
+        await prepararJuego(tester, db);
+        await iniciarYAbrirCaptura(tester);
+
+        await anotar(tester, 'HBP'); // Ana, golpeada
+        expect(
+          find.text('Último turno: Bateador golpeado de Ana Ejemplo'),
+          findsOne,
+        );
+        await anotar(tester, 'Out'); // Beto
+
+        // Ana vuelve a batear: la golpeada no suma ni turno ni hit.
+        expect(find.text('Bateando 1.º · hoy 0-0'), findsOneWidget);
+      },
+    );
+
+    testApp('SF y FC se apagan sin la situación que piden y explican por qué', (
+      tester,
+    ) async {
+      final SemanticsHandle handle = tester.ensureSemantics();
+      final BaseDeDatos db = await abrirApp(tester, conEquipo: true);
+      await prepararJuego(tester, db);
+      await iniciarYAbrirCaptura(tester);
+
+      // Bases vacías: solo HBP (como los ocho de siempre) está disponible.
+      expect(boton(tester, 'HBP').onPressed, isNotNull);
+      expect(boton(tester, 'SF').onPressed, isNull);
+      expect(boton(tester, 'FC').onPressed, isNull);
+      expect(
+        find.bySemanticsLabel(
+          'Elevado de sacrificio, no disponible: necesita un corredor en '
+          'tercera y menos de dos outs',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel(
+          'Jugada de selección, no disponible: necesita al menos un corredor '
+          'en base',
+        ),
+        findsOneWidget,
+      );
+
+      await anotar(tester, '1B'); // Ana en primera: ya hay a quién sacar
+      expect(boton(tester, 'FC').onPressed, isNotNull);
+      expect(boton(tester, 'SF').onPressed, isNull);
+
+      await anotar(tester, '3B'); // Beto: anota Ana y queda en tercera
+      expect(boton(tester, 'SF').onPressed, isNotNull);
+      handle.dispose();
+    });
+
+    testApp(
+      'un elevado de sacrificio anota al de tercera y no cuenta como turno',
+      (tester) async {
+        final BaseDeDatos db = await abrirApp(tester, conEquipo: true);
+        await prepararJuego(tester, db);
+        await iniciarYAbrirCaptura(tester);
+
+        await anotar(tester, '1B'); // Ana
+        await anotar(tester, '3B'); // Beto: anota Ana (1) y queda en tercera
+        expect(cifra('marcador-nosotros', '1'), findsOneWidget);
+
+        await anotar(tester, 'SF'); // Ana: elevado, anota Beto
+        expect(
+          find.text('Último turno: Elevado de sacrificio de Ana Ejemplo'),
+          findsOne,
+        );
+        expect(cifra('marcador-nosotros', '2'), findsOneWidget);
+        expect(
+          tester.widget<LiqOutsIndicator>(find.byType(LiqOutsIndicator)).outs,
+          1,
+        );
+
+        await anotar(tester, 'Out'); // Beto
+        // Ana tiene un turno al bat (el sencillo): el sacrificio no cuenta.
+        expect(find.text('Bateando 1.º · hoy 1-1'), findsOneWidget);
+      },
+    );
+
+    testApp('una jugada de selección saca al corredor y cuenta como turno', (
+      tester,
+    ) async {
+      final SemanticsHandle handle = tester.ensureSemantics();
+      final BaseDeDatos db = await abrirApp(tester, conEquipo: true);
+      await prepararJuego(tester, db);
+      await iniciarYAbrirCaptura(tester);
+
+      await anotar(tester, '1B'); // Ana en primera
+      await anotar(tester, 'FC'); // Beto: sale Ana, Beto llega a primera
+      expect(
+        find.text('Último turno: Jugada de selección de Beto Ejemplo'),
+        findsOne,
+      );
+      expect(
+        find.bySemanticsLabel('Corredores: Beto Ejemplo en 1.ª'),
+        findsOneWidget,
+      );
+      expect(
+        tester.widget<LiqOutsIndicator>(find.byType(LiqOutsIndicator)).outs,
+        1,
+      );
+
+      await anotar(tester, 'Out'); // Ana
+      // Beto: la selección sí es turno al bat, sin hit.
+      expect(find.text('Bateando 2.º · hoy 0-1'), findsOneWidget);
+      handle.dispose();
+    });
+
+    testApp(
+      'un elevado de sacrificio no se puede corregir para que nadie anote',
+      (tester) async {
+        final BaseDeDatos db = await abrirApp(tester, conEquipo: true);
+        await prepararJuego(tester, db);
+        await iniciarYAbrirCaptura(tester);
+
+        await anotar(tester, '3B'); // Ana en tercera
+        await anotar(tester, 'SF'); // Beto: anota Ana
+        expect(cifra('marcador-nosotros', '1'), findsOneWidget);
+
+        await abrirCorreccion(tester);
+        await tester.tap(
+          find.descendant(
+            of: find.byType(BottomSheet),
+            matching: find.text('Se queda en 3.ª'),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tocarClave(tester, 'aplicar-correccion');
+
+        // La hoja sigue abierta con la explicación y el marcador no cambió.
+        expect(
+          find.byKey(const ValueKey<String>('aplicar-correccion')),
+          findsOne,
+        );
+        expect(
+          find.textContaining('Esa combinación no es posible'),
+          findsOneWidget,
+        );
+        expect(
+          find.textContaining('elevado de sacrificio necesita que anote'),
+          findsOneWidget,
+        );
+      },
+    );
+  });
+
   group('terminar', () {
     testApp(
       'pide confirmación y, al confirmar, muestra el resultado y el box score',
