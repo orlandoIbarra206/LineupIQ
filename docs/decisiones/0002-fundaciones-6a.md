@@ -37,6 +37,14 @@ Estado: implementado. Plan de referencia: `docs/plan-etapa-5.md`.
    (ver `README.md`).
 7. **Posición del jugador** sigue siendo texto libre; se tipa en la fase 6c.
 
+## Verificación en Android (2026-11-23)
+
+Compilado e instalado en el emulador Pixel 10 Pro XL (Android 17, API 37). Se
+creó un equipo desde "Crea tu equipo", se cerró la app a la fuerza y al
+reabrirla fue directo a Inicio: la base SQLite persiste. Revisado con capturas
+de pantalla del emulador. Solo se probó ese flujo; no se probó en un teléfono
+físico.
+
 ## Limitaciones conocidas
 
 - **Web no está configurada para la base de datos.** Drift en web requiere

@@ -1,0 +1,11 @@
+/// Texto que se muestra cuando no hay datos para un promedio.
+const String sinDato = '—';
+
+/// Da formato de béisbol a un promedio: tres decimales y sin cero inicial
+/// (`.312`). Un valor de 1 o más conserva el entero (`1.000`, `1.143`).
+/// `null` (sin datos) se muestra como "—", nunca como `.000`.
+String formatearPromedio(double? valor) {
+  if (valor == null) return sinDato;
+  final String texto = valor.toStringAsFixed(3);
+  return texto.startsWith('0') ? texto.substring(1) : texto;
+}
