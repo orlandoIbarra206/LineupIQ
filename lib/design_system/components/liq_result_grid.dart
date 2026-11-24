@@ -1,0 +1,119 @@
+import 'package:flutter/material.dart';
+
+import '../tokens/liq_tokens.dart';
+import 'liq_pressable.dart';
+
+/// Un resultado de turno al bat tal como se muestra (1B, 2B, K…).
+@immutable
+class LiqResultOption {
+  const LiqResultOption({required this.label, required this.semanticLabel});
+
+  /// Código corto visible, por ejemplo "1B".
+  final String label;
+
+  /// Nombre completo para el lector de pantalla, por ejemplo "Sencillo".
+  final String semanticLabel;
+}
+
+/// Botón de resultado de la captura en vivo: la acción más tocada de la app.
+/// Alto de 56 dp (cómodo con una mano y con guante), con háptica.
+class LiqResultButton extends StatelessWidget {
+  const LiqResultButton({
+    super.key,
+    required this.option,
+    required this.onPressed,
+    this.selected = false,
+  });
+
+  final LiqResultOption option;
+  final VoidCallback? onPressed;
+
+  /// Estado activo (por ejemplo, el resultado recién capturado).
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final LiqTokens tokens = context.liq;
+    final BorderRadius radius = tokens.radius.all(tokens.radius.md);
+
+    return LiqPressable(
+      onPressed: onPressed,
+      selected: selected,
+      semanticLabel: option.semanticLabel,
+      borderRadius: radius,
+      haptic: true,
+      pressScale: 0.95,
+      minSize: const Size(48, 56),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: selected ? tokens.colors.accent : tokens.colors.surfaceAlt,
+          borderRadius: radius,
+          border: selected ? null : Border.all(color: tokens.colors.border),
+        ),
+        child: SizedBox(
+          height: 56,
+          child: Center(
+            child: ExcludeSemantics(
+              child: Text(
+                option.label,
+                style: tokens.text.h2.copyWith(
+                  color: selected
+                      ? tokens.colors.onAccent
+                      : tokens.colors.textPrimary,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Cuadrícula de botones de resultado (4 × 2 en el diseño).
+class LiqResultGrid extends StatelessWidget {
+  const LiqResultGrid({
+    super.key,
+    required this.options,
+    required this.onSelected,
+    this.selectedIndex,
+    this.columns = 4,
+  });
+
+  final List<LiqResultOption> options;
+  final ValueChanged<int> onSelected;
+  final int? selectedIndex;
+  final int columns;
+
+  @override
+  Widget build(BuildContext context) {
+    final LiqTokens tokens = context.liq;
+    final double gap = tokens.space.s8;
+    final int rows = (options.length / columns).ceil();
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        for (int r = 0; r < rows; r++) ...<Widget>[
+          if (r > 0) SizedBox(height: gap),
+          Row(
+            children: <Widget>[
+              for (int c = 0; c < columns; c++) ...<Widget>[
+                if (c > 0) SizedBox(width: gap),
+                Expanded(
+                  child: r * columns + c < options.length
+                      ? LiqResultButton(
+                          option: options[r * columns + c],
+                          selected: selectedIndex == r * columns + c,
+                          onPressed: () => onSelected(r * columns + c),
+                        )
+                      : const SizedBox.shrink(),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}
