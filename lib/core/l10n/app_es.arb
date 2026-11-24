@@ -206,7 +206,216 @@
   "errorCancelarJuego": "No pudimos cancelar el juego. Intenta de nuevo.",
   "errorJuegoNoEncontradoTitulo": "No encontramos el juego",
   "errorJuegoNoEncontrado": "Puede que ya no exista.",
-  "detalleJuegoPendiente": "La captura en vivo y el resumen de este juego llegan en la siguiente fase.",
+  "botonIniciar": "Iniciar",
+  "botonContinuar": "Continuar",
+  "botonIniciarJuego": "Iniciar juego",
+  "botonContinuarCaptura": "Continuar captura",
+  "sinOrdenTitulo": "Falta el orden al bat",
+  "sinOrdenMensaje": "Arma el orden al bat antes de iniciar el juego.",
+  "errorIniciarJuego": "No pudimos iniciar el juego. Intenta de nuevo.",
+
+  "mitadAlta": "alta",
+  "mitadBaja": "baja",
+  "capturaEntrada": "Entrada {numero}, {mitad}",
+  "@capturaEntrada": {
+    "placeholders": {
+      "numero": { "type": "int" },
+      "mitad": { "type": "String" }
+    }
+  },
+  "capturaOuts": "Outs",
+  "capturaBateando": "Bateando {posicion}.º · hoy {hits}-{alBat}",
+  "@capturaBateando": {
+    "placeholders": {
+      "posicion": { "type": "int" },
+      "hits": { "type": "int" },
+      "alBat": { "type": "int" }
+    }
+  },
+  "capturaEnTurno": "En turno",
+  "capturaUltimoTurno": "Último turno: {resultado} de {jugador}",
+  "@capturaUltimoTurno": {
+    "placeholders": {
+      "resultado": { "type": "String" },
+      "jugador": { "type": "String" }
+    }
+  },
+  "capturaSinTurnos": "Todavía no hay turnos anotados",
+  "capturaMarcadorSemantica": "Marcador: {nosotros} {puntosNosotros}, {rival} {puntosRival}",
+  "@capturaMarcadorSemantica": {
+    "placeholders": {
+      "nosotros": { "type": "String" },
+      "puntosNosotros": { "type": "int" },
+      "rival": { "type": "String" },
+      "puntosRival": { "type": "int" }
+    }
+  },
+  "capturaBasesVacias": "Bases vacías",
+  "capturaCorredores": "Corredores: {lista}",
+  "@capturaCorredores": {
+    "placeholders": {
+      "lista": { "type": "String" }
+    }
+  },
+  "capturaCorredorEnBase": "{nombre} en {base}",
+  "@capturaCorredorEnBase": {
+    "placeholders": {
+      "nombre": { "type": "String" },
+      "base": { "type": "String" }
+    }
+  },
+  "baseEtiquetaPrimera": "1.ª",
+  "baseEtiquetaSegunda": "2.ª",
+  "baseEtiquetaTercera": "3.ª",
+  "botonDeshacer": "Deshacer último turno",
+  "botonCorregirCorredores": "Corregir corredores",
+  "botonTerminarJuego": "Terminar juego",
+  "accionSumarCarreraRival": "Sumar una carrera del rival",
+  "accionQuitarCarreraRival": "Quitar una carrera del rival",
+  "capturaCarrerasRivalEntrada": "Rival, entrada {entrada}",
+  "@capturaCarrerasRivalEntrada": {
+    "placeholders": {
+      "entrada": { "type": "int" }
+    }
+  },
+  "capturaRivalEspera": "Podrás anotar sus carreras al terminar tu primera mitad.",
+  "errorGuardarTurno": "No pudimos guardar el último turno. No se perdió: reintenta.",
+  "botonReintentarGuardado": "Reintentar",
+  "errorAccionCaptura": "No pudimos completar la acción. Intenta de nuevo.",
+  "errorCapturaDatosTitulo": "Los datos de este juego no cuadran",
+  "errorCapturaDatosMensaje": "Algún turno guardado no encaja con los anteriores. Tus datos siguen guardados y no se modificó nada.",
+  "errorCapturaSinOrdenTitulo": "Este juego no tiene orden al bat",
+  "errorCapturaSinOrdenMensaje": "Arma el orden al bat para poder anotar turnos.",
+  "capturaNoEnCursoTitulo": "Este juego no está en curso",
+  "capturaNoEnCursoMensaje": "Ábrelo desde la lista de juegos.",
+  "botonVerJuego": "Ver juego",
+
+  "resultadoCodigoSencillo": "1B",
+  "resultadoCodigoDoble": "2B",
+  "resultadoCodigoTriple": "3B",
+  "resultadoCodigoHomerun": "HR",
+  "resultadoCodigoBasePorBolas": "BB",
+  "resultadoCodigoPonche": "K",
+  "resultadoCodigoOut": "Out",
+  "resultadoCodigoError": "Error",
+  "resultadoNombreSencillo": "Sencillo",
+  "resultadoNombreDoble": "Doble",
+  "resultadoNombreTriple": "Triple",
+  "resultadoNombreHomerun": "Jonrón",
+  "resultadoNombreBasePorBolas": "Base por bolas",
+  "resultadoNombrePonche": "Ponche",
+  "resultadoNombreOut": "Out",
+  "resultadoNombreError": "Error",
+
+  "corregirTitulo": "Corregir corredores",
+  "corregirSubtitulo": "{resultado} de {jugador}. ¿Qué pasó con cada corredor?",
+  "@corregirSubtitulo": {
+    "placeholders": {
+      "resultado": { "type": "String" },
+      "jugador": { "type": "String" }
+    }
+  },
+  "corregirSinCorredores": "En ese turno no había corredores en base.",
+  "corregirCorredor": "{jugador}, que estaba en {base}",
+  "@corregirCorredor": {
+    "placeholders": {
+      "jugador": { "type": "String" },
+      "base": { "type": "String" }
+    }
+  },
+  "destinoSeQueda": "Se queda en {base}",
+  "@destinoSeQueda": {
+    "placeholders": {
+      "base": { "type": "String" }
+    }
+  },
+  "destinoLlegaA": "Llega a {base}",
+  "@destinoLlegaA": {
+    "placeholders": {
+      "base": { "type": "String" }
+    }
+  },
+  "destinoAnota": "Anota",
+  "destinoOut": "Out",
+  "botonAplicarCorreccion": "Aplicar corrección",
+  "errorCorreccionInvalida": "Esa combinación no es posible: dos corredores no pueden quedar en la misma base, ni uno rebasar a otro, ni pasar de tres outs.",
+
+  "confirmarTerminarTitulo": "¿Terminar el juego?",
+  "confirmarTerminarMensaje": "Quedará finalizado con el marcador {nosotros} a {rival}. Ya no se podrán anotar más turnos.",
+  "@confirmarTerminarMensaje": {
+    "placeholders": {
+      "nosotros": { "type": "int" },
+      "rival": { "type": "int" }
+    }
+  },
+  "botonConfirmarTerminar": "Sí, terminar",
+  "botonSeguirJugando": "Seguir jugando",
+
+  "resultadoGanado": "Ganado",
+  "resultadoPerdido": "Perdido",
+  "resultadoEmpate": "Empate",
+  "marcadorEnLista": "{nosotros} – {rival}",
+  "@marcadorEnLista": {
+    "placeholders": {
+      "nosotros": { "type": "int" },
+      "rival": { "type": "int" }
+    }
+  },
+  "marcadorPorEntradaTitulo": "Marcador por entrada",
+  "boxScoreTitulo": "Box score",
+  "boxScoreVacio": "Todavía no hay turnos anotados.",
+  "colBateador": "Bateador",
+  "colCarreras": "R",
+  "colTotal": "T",
+  "colAlBat": "AB",
+  "colHits": "H",
+  "colBasesPorBolas": "BB",
+  "colPonches": "K",
+  "colImpulsadas": "RBI",
+  "filaTotales": "Totales",
+  "boxScoreFilaSemantica": "{jugador}: {alBat, plural, =1{1 turno al bat} other{{alBat} turnos al bat}}, {hits, plural, =1{1 hit} other{{hits} hits}}, {carreras, plural, =1{1 carrera anotada} other{{carreras} carreras anotadas}}, {impulsadas, plural, =1{1 impulsada} other{{impulsadas} impulsadas}}, {basesPorBolas, plural, =1{1 base por bolas} other{{basesPorBolas} bases por bolas}}, {ponches, plural, =1{1 ponche} other{{ponches} ponches}}",
+  "@boxScoreFilaSemantica": {
+    "placeholders": {
+      "jugador": { "type": "String" },
+      "alBat": { "type": "int" },
+      "hits": { "type": "int" },
+      "carreras": { "type": "int" },
+      "impulsadas": { "type": "int" },
+      "basesPorBolas": { "type": "int" },
+      "ponches": { "type": "int" }
+    }
+  },
+  "marcadorFilaSemantica": "{equipo}: {entradas}. Total {total}",
+  "@marcadorFilaSemantica": {
+    "placeholders": {
+      "equipo": { "type": "String" },
+      "entradas": { "type": "String" },
+      "total": { "type": "int" }
+    }
+  },
+  "marcadorEntradaSemantica": "{carreras, plural, =1{1 carrera} other{{carreras} carreras}} en la entrada {entrada}",
+  "@marcadorEntradaSemantica": {
+    "placeholders": {
+      "carreras": { "type": "int" },
+      "entrada": { "type": "int" }
+    }
+  },
+  "marcadorEntradaSinJugar": "entrada {entrada} sin jugar",
+  "@marcadorEntradaSinJugar": {
+    "placeholders": {
+      "entrada": { "type": "int" }
+    }
+  },
+  "juegoMarcadorSemantica": "{resultado} {nosotros} a {rival}",
+  "@juegoMarcadorSemantica": {
+    "placeholders": {
+      "resultado": { "type": "String" },
+      "nosotros": { "type": "int" },
+      "rival": { "type": "int" }
+    }
+  },
+  "botonArmarOrden": "Armar orden al bat",
+  "detalleEnCursoNota": "Este juego sigue en curso. Cada turno que anotas se guarda al instante.",
 
   "errorAbrirDatosTitulo": "No pudimos abrir tus datos",
   "errorAbrirDatosMensaje": "Cierra y vuelve a abrir la app. Tus datos siguen guardados en este teléfono.",

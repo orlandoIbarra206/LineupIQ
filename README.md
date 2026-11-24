@@ -25,9 +25,16 @@ Después de cambiar tablas de `lib/core/data/base_de_datos.dart` o cadenas de
 ## Comprobaciones
 
 ```powershell
-dart format lib test
+dart format lib test integration_test
 flutter analyze
 flutter test
+```
+
+La prueba de integración recorre la app de punta a punta en un dispositivo o
+emulador Android (usa una base en memoria, no toca tus datos):
+
+```powershell
+flutter test integration_test/juego_completo_test.dart -d emulator-5554
 ```
 
 ## Base de datos

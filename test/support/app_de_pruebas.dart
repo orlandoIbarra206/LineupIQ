@@ -114,6 +114,10 @@ Future<Juego> sembrarJuego(
       asistencia: asistencia,
       orden: orden,
     );
+    // Un juego solo llega a finalizado pasando por en curso.
+    if (estado == EstadoJuego.finalizado) {
+      await repo.cambiarEstado(creado.id, EstadoJuego.enCurso);
+    }
     if (estado != EstadoJuego.programado) {
       creado = await repo.cambiarEstado(creado.id, estado);
     }

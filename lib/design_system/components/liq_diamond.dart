@@ -1,4 +1,4 @@
-import 'dart:math' as math;
+﻿import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -20,12 +20,17 @@ class LiqDiamond extends StatelessWidget {
     required this.occupied,
     this.onBaseTap,
     this.size = 220,
+    this.semanticLabel,
   });
 
   /// Bases con corredor.
   final Set<LiqBase> occupied;
   final ValueChanged<LiqBase>? onBaseTap;
   final double size;
+
+  /// Descripción para el lector de pantalla. Si es nula se arma una genérica
+  /// (por ejemplo, con los nombres de los corredores conviene pasar la propia).
+  final String? semanticLabel;
 
   static const Map<LiqBase, String> _names = <LiqBase, String>{
     LiqBase.first: 'primera',
@@ -56,21 +61,46 @@ class LiqDiamond extends StatelessWidget {
     final double radius = size * 0.34;
     final Offset center = Offset(size / 2, size / 2 - size * 0.02);
 
-    final Widget painted = CustomPaint(
-      size: Size.square(size),
-      painter: _DiamondPainter(
-        colors: tokens.colors,
-        occupied: occupied,
-        radius: radius,
-        center: center,
+    final Duration duracion = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : tokens.motion.base;
+
+    // El relleno de cada base se anima al ocupar o liberar la base.
+    Widget animada(LiqBase base, Widget Function(double) construir) =>
+        TweenAnimationBuilder<double>(
+          tween: Tween<double>(end: occupied.contains(base) ? 1 : 0),
+          duration: duracion,
+          curve: Curves.easeOutCubic,
+          builder: (BuildContext _, double valor, Widget? _) =>
+              construir(valor),
+        );
+
+    final Widget painted = animada(
+      LiqBase.first,
+      (double a) => animada(
+        LiqBase.second,
+        (double b) => animada(
+          LiqBase.third,
+          (double c) => CustomPaint(
+            size: Size.square(size),
+            painter: _DiamondPainter(
+              colors: tokens.colors,
+              fills: <double>[a, b, c],
+              radius: radius,
+              center: center,
+            ),
+          ),
+        ),
       ),
     );
-
     return SizedBox.square(
       dimension: size,
       child: onBaseTap == null
           ? Semantics(
-              label: _summary,
+              // Nodo propio: sin `container` el rombo se fusionaba con los
+              // textos vecinos y su descripción no se leía por separado.
+              container: true,
+              label: semanticLabel ?? _summary,
               image: true,
               child: ExcludeSemantics(child: painted),
             )
@@ -103,13 +133,15 @@ class LiqDiamond extends StatelessWidget {
 class _DiamondPainter extends CustomPainter {
   _DiamondPainter({
     required this.colors,
-    required this.occupied,
+    required this.fills,
     required this.radius,
     required this.center,
   });
 
   final LiqColors colors;
-  final Set<LiqBase> occupied;
+
+  /// Relleno de primera, segunda y tercera (0 vacía, 1 ocupada).
+  final List<double> fills;
   final double radius;
   final Offset center;
 
@@ -143,7 +175,7 @@ class _DiamondPainter extends CustomPainter {
     );
 
     final double half = radius * 0.17;
-    void drawBase(Offset at, bool filled) {
+    void drawBase(Offset at, double fill) {
       canvas.save();
       canvas.translate(at.dx, at.dy);
       canvas.rotate(math.pi / 4);
@@ -156,23 +188,25 @@ class _DiamondPainter extends CustomPainter {
         rect,
         const Radius.circular(2),
       );
-      if (filled) {
-        canvas.drawRRect(rrect, Paint()..color = colors.accent);
-      } else {
+      if (fill > 0) {
         canvas.drawRRect(
           rrect,
-          Paint()
-            ..color = colors.accent
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.5,
+          Paint()..color = colors.accent.withValues(alpha: fill),
         );
       }
+      canvas.drawRRect(
+        rrect,
+        Paint()
+          ..color = colors.accent
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5,
+      );
       canvas.restore();
     }
 
-    drawBase(first, occupied.contains(LiqBase.first));
-    drawBase(second, occupied.contains(LiqBase.second));
-    drawBase(third, occupied.contains(LiqBase.third));
+    drawBase(first, fills[0]);
+    drawBase(second, fills[1]);
+    drawBase(third, fills[2]);
 
     // Home: plato blanco (pentágono simple).
     final double h = half * 0.95;
@@ -191,6 +225,7 @@ class _DiamondPainter extends CustomPainter {
       old.colors != colors ||
       old.radius != radius ||
       old.center != center ||
-      old.occupied.length != occupied.length ||
-      !old.occupied.containsAll(occupied);
+      old.fills[0] != fills[0] ||
+      old.fills[1] != fills[1] ||
+      old.fills[2] != fills[2];
 }

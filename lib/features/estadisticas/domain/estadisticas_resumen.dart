@@ -117,6 +117,21 @@ final class CalculadoraEstadisticas {
     );
   }
 
+  /// Carreras anotadas por cada jugador (R). Sale de los movimientos
+  /// guardados: cuenta cada vez que un corredor, incluido el bateador, llega a
+  /// home. Los jugadores sin carreras no aparecen.
+  Map<String, int> carrerasAnotadasPorJugador(Iterable<EventoTurno> eventos) {
+    final Map<String, int> carreras = <String, int>{};
+    for (final EventoTurno e in eventos) {
+      for (final MovimientoCorredor m in e.movimientos) {
+        if (m.hasta == UbicacionCorredor.home) {
+          carreras[m.jugadorId] = (carreras[m.jugadorId] ?? 0) + 1;
+        }
+      }
+    }
+    return carreras;
+  }
+
   /// Estadísticas de cada jugador que aparece en [eventos].
   Map<String, EstadisticasResumen> porJugador(Iterable<EventoTurno> eventos) {
     final Map<String, List<EventoTurno>> grupos = <String, List<EventoTurno>>{};

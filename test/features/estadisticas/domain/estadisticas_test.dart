@@ -167,5 +167,41 @@ void main() {
       expect(porJugador['beto']!.turnos, 1);
       expect(formatearPromedio(porJugador['beto']!.avg), '.000');
     });
+
+    test('carrerasAnotadasPorJugador cuenta a quien llega a home', () {
+      // Ana sencillo, Beto doble (Ana pasa a tercera), Carla jonrón (anotan
+      // las tres), Dani ponche.
+      final Simulacion juego = simular(<Turno>[
+        ('ana', TipoResultado.sencillo),
+        ('beto', TipoResultado.doble),
+        ('carla', TipoResultado.homerun),
+        ('dani', TipoResultado.ponche),
+      ]);
+
+      final Map<String, int> carreras = calculadora.carrerasAnotadasPorJugador(
+        juego.eventos,
+      );
+
+      expect(carreras, <String, int>{'ana': 1, 'beto': 1, 'carla': 1});
+      // Dani no anotó: no aparece (no es un 0 inventado).
+      expect(carreras.containsKey('dani'), isFalse);
+      // Cuadra con las carreras del marcador.
+      expect(
+        carreras.values.fold(0, (int a, int b) => a + b),
+        juego.eventos.fold(0, (int a, EventoTurno e) => a + e.carrerasAnotadas),
+      );
+    });
+
+    test('un corredor que anota en su propio turno no se cuenta dos veces', () {
+      final Simulacion juego = simular(<Turno>[
+        ('ana', TipoResultado.homerun),
+        ('beto', TipoResultado.homerun),
+      ]);
+
+      expect(
+        calculadora.carrerasAnotadasPorJugador(juego.eventos),
+        <String, int>{'ana': 1, 'beto': 1},
+      );
+    });
   });
 }

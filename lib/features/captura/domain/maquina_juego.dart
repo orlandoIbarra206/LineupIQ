@@ -60,6 +60,16 @@ abstract final class MaquinaJuego {
     return _construirJugada(situacion, resultado, bateadorId, movimientos);
   }
 
+  /// Movimientos de las reglas estándar para [resultado] en esta [situacion]
+  /// (los que se aplican si no hay corrección): corredores de la base más
+  /// adelantada a la más atrasada, y al final el bateador. Sirve de punto de
+  /// partida para corregir a mano.
+  static List<MovimientoCorredor> movimientosPorDefecto(
+    SituacionJuego situacion,
+    TipoResultado resultado,
+    String bateadorId,
+  ) => _movimientosEstandar(situacion.bases, resultado, bateadorId);
+
   /// Movimientos de las reglas estándar: corredores de la base más adelantada
   /// a la más atrasada, y al final el bateador.
   static List<MovimientoCorredor> _movimientosEstandar(

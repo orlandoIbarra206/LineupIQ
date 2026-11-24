@@ -139,6 +139,17 @@ class RepositorioEventoDrift implements EventoRepositorio {
   }
 
   @override
+  Future<EventoTurno> reemplazarUltimo(NuevoEventoTurno evento) {
+    return _db.transaction(() async {
+      final EventoTurno? anterior = await deshacerUltimo(evento.juegoId);
+      if (anterior == null) {
+        throw const FallaRegla('No hay un turno que corregir');
+      }
+      return agregar(evento);
+    });
+  }
+
+  @override
   Stream<List<CarreraRival>> observarCarrerasRival(String juegoId) {
     final SimpleSelectStatement<$CarrerasRivalTable, CarreraRivalFila>
     consulta = _db.select(_db.carrerasRival)

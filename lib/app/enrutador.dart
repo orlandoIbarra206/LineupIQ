@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../design_system/gallery/component_gallery.dart';
+import '../features/captura/presentation/captura_pantalla.dart';
 import '../features/equipo/presentation/bienvenida_pantalla.dart';
 import '../features/equipo/presentation/equipo_pantalla.dart';
 import '../features/equipo/presentation/jugador_formulario_pantalla.dart';
@@ -121,6 +122,13 @@ final enrutadorProvider = Provider<GoRouter>((Ref ref) {
                       juegoId: state.pathParameters['id']!,
                     ),
                     routes: <RouteBase>[
+                      GoRoute(
+                        path: 'captura',
+                        parentNavigatorKey: raiz,
+                        builder: (_, GoRouterState state) => CapturaPantalla(
+                          juegoId: state.pathParameters['id']!,
+                        ),
+                      ),
                       GoRoute(
                         path: 'editar',
                         parentNavigatorKey: raiz,

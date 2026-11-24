@@ -29,6 +29,17 @@ class RepositorioJugadorDrift implements JugadorRepositorio {
   }
 
   @override
+  Stream<List<Jugador>> observarTodosPorEquipo(String equipoId) {
+    final SimpleSelectStatement<$JugadoresTable, JugadorFila> consulta =
+        _db.select(_db.jugadores)
+          ..where(($JugadoresTable t) => t.equipoId.equals(equipoId))
+          ..orderBy([($JugadoresTable t) => OrderingTerm.asc(t.nombre)]);
+    return consulta.watch().map(
+      (List<JugadorFila> filas) => filas.map(jugadorDeFila).toList(),
+    );
+  }
+
+  @override
   Future<Jugador> obtener(String jugadorId) async {
     final JugadorFila? fila =
         await (_db.select(_db.jugadores)..where(

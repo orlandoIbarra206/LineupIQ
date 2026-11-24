@@ -9,9 +9,11 @@ import '../../../core/l10n/l10n.dart';
 import '../../../design_system/design_system.dart';
 import '../../equipo/presentation/etiquetas_equipo.dart';
 import '../../equipo/presentation/jugadores_providers.dart';
+import 'accion_captura_juego.dart';
 import 'etiquetas_juego.dart';
 import 'guardar_juego_view_model.dart';
 import 'juegos_providers.dart';
+import 'resumen_juego.dart';
 
 /// Resumen de un juego. Si está programado, permite editarlo o cancelarlo.
 class JuegoDetallePantalla extends ConsumerWidget {
@@ -71,6 +73,8 @@ class _Detalle extends ConsumerWidget {
     final LiqTokens tokens = context.liq;
     final AppLocalizations l10n = context.l10n;
     final bool programado = juego.estado == EstadoJuego.programado;
+    final bool enCurso = juego.estado == EstadoJuego.enCurso;
+    final bool finalizado = juego.estado == EstadoJuego.finalizado;
     final GuardarJuegoEstado estado = ref.watch(guardarJuegoProvider);
     final bool enProceso = estado is GuardarJuegoEnProceso;
     final bool falloAlCancelar =
@@ -124,6 +128,10 @@ class _Detalle extends ConsumerWidget {
                               ),
                             ),
                             SizedBox(height: tokens.space.s16),
+                            if (enCurso || finalizado) ...<Widget>[
+                              ResumenJuego(juego: juego),
+                              SizedBox(height: tokens.space.s24),
+                            ],
                             LiqCard(
                               child: Column(
                                 children: <Widget>[
@@ -229,22 +237,28 @@ class _Detalle extends ConsumerWidget {
                                       ),
                                     ),
                                   ),
-                            if (!programado) ...<Widget>[
-                              SizedBox(height: tokens.space.s24),
-                              if (juego.estado == EstadoJuego.enCurso ||
-                                  juego.estado == EstadoJuego.finalizado)
-                                Text(
-                                  l10n.detalleJuegoPendiente,
-                                  style: tokens.text.bodySmall,
-                                ),
-                            ],
                           ],
                         ),
                       ),
                     ],
                   ),
                 ),
-                if (programado)
+                if (enCurso)
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      tokens.space.s20,
+                      tokens.space.s8,
+                      tokens.space.s20,
+                      tokens.space.s16,
+                    ),
+                    child: LiqButton.primary(
+                      key: const ValueKey<String>('continuar-captura'),
+                      label: l10n.botonContinuarCaptura,
+                      icon: Icons.sports_baseball_outlined,
+                      onPressed: () => abrirCaptura(context, ref, juego),
+                    ),
+                  )
+                else if (programado)
                   Padding(
                     padding: EdgeInsets.fromLTRB(
                       tokens.space.s20,
@@ -269,6 +283,15 @@ class _Detalle extends ConsumerWidget {
                           SizedBox(height: tokens.space.s8),
                         ],
                         LiqButton.primary(
+                          key: const ValueKey<String>('iniciar-juego'),
+                          label: l10n.botonIniciarJuego,
+                          icon: Icons.play_arrow_rounded,
+                          onPressed: enProceso
+                              ? null
+                              : () => abrirCaptura(context, ref, juego),
+                        ),
+                        SizedBox(height: tokens.space.s12),
+                        LiqButton.secondary(
                           key: const ValueKey<String>('editar-juego'),
                           label: l10n.botonEditarJuego,
                           icon: Icons.edit_outlined,

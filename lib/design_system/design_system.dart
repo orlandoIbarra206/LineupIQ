@@ -4,6 +4,7 @@ library;
 export 'components/liq_button.dart';
 export 'components/liq_campo_seleccion.dart';
 export 'components/liq_card.dart';
+export 'components/liq_cifra_animada.dart';
 export 'components/liq_diamond.dart';
 export 'components/liq_fila_seleccion.dart';
 export 'components/liq_dialogo_confirmacion.dart';

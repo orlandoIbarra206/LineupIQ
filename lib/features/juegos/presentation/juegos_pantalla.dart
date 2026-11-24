@@ -7,6 +7,9 @@ import '../../../core/domain/entidades.dart';
 import '../../../core/domain/enums.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../design_system/design_system.dart';
+import '../../captura/domain/marcador.dart';
+import '../../captura/presentation/captura_providers.dart';
+import 'accion_captura_juego.dart';
 import 'etiquetas_juego.dart';
 import 'juegos_providers.dart';
 
@@ -127,52 +130,128 @@ class _ListaDeJuegos extends StatelessWidget {
   }
 }
 
-class _TarjetaJuego extends StatelessWidget {
+class _TarjetaJuego extends ConsumerWidget {
   const _TarjetaJuego({required this.juego});
 
   final Juego juego;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final LiqTokens tokens = context.liq;
     final AppLocalizations l10n = context.l10n;
     final String fechaHora = formatearFechaHora(context, juego);
 
+    final bool finalizado = juego.estado == EstadoJuego.finalizado;
+    final bool conAccion =
+        juego.estado == EstadoJuego.programado ||
+        juego.estado == EstadoJuego.enCurso;
+    // El marcador de un juego terminado se calcula con sus turnos guardados.
+    final Marcador? marcador = finalizado
+        ? ref.watch(marcadorProvider(juego.id))
+        : null;
+
+    final String estadoTexto = marcador == null
+        ? l10n.etiquetaEstado(juego.estado)
+        : l10n.juegoMarcadorSemantica(
+            l10n.etiquetaResultado(marcador.nosotros, marcador.rival),
+            marcador.nosotros,
+            marcador.rival,
+          );
+
     return LiqCard(
-      key: ValueKey<String>('juego-${juego.id}'),
-      onTap: () => context.push(Rutas.juegoDetalle(juego.id)),
-      semanticLabel:
-          '${l10n.juegoContra(juego.rival)}, $fechaHora, '
-          '${l10n.etiquetaEstado(juego.estado)}',
-      child: ExcludeSemantics(
-        child: Row(
-          children: <Widget>[
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    l10n.juegoContra(juego.rival),
-                    style: tokens.text.h2,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  SizedBox(height: tokens.space.s4),
-                  Text(fechaHora, style: tokens.text.bodySmall),
-                  if (juego.lugar != null) ...<Widget>[
-                    SizedBox(height: tokens.space.s4),
-                    Text(juego.lugar!, style: tokens.text.bodySmall),
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          LiqPressable(
+            key: ValueKey<String>('juego-${juego.id}'),
+            onPressed: () => context.push(Rutas.juegoDetalle(juego.id)),
+            semanticLabel:
+                '${l10n.juegoContra(juego.rival)}, $fechaHora, $estadoTexto',
+            borderRadius: tokens.radius.all(tokens.radius.lg),
+            pressScale: 0.985,
+            child: Padding(
+              padding: EdgeInsets.all(tokens.space.s16),
+              child: ExcludeSemantics(
+                child: Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            l10n.juegoContra(juego.rival),
+                            style: tokens.text.h2,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          SizedBox(height: tokens.space.s4),
+                          Text(fechaHora, style: tokens.text.bodySmall),
+                          if (juego.lugar != null) ...<Widget>[
+                            SizedBox(height: tokens.space.s4),
+                            Text(juego.lugar!, style: tokens.text.bodySmall),
+                          ],
+                        ],
+                      ),
+                    ),
+                    SizedBox(width: tokens.space.s12),
+                    if (marcador == null)
+                      LiqStatusPill(
+                        label: l10n.etiquetaEstado(juego.estado),
+                        tone: tonoDeEstado(juego.estado),
+                      )
+                    else
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: <Widget>[
+                          LiqStatusPill(
+                            label: l10n.etiquetaResultado(
+                              marcador.nosotros,
+                              marcador.rival,
+                            ),
+                            tone: tonoDeResultado(
+                              marcador.nosotros,
+                              marcador.rival,
+                            ),
+                          ),
+                          SizedBox(height: tokens.space.s8),
+                          Text(
+                            l10n.marcadorEnLista(
+                              marcador.nosotros,
+                              marcador.rival,
+                            ),
+                            style: tokens.text.figureS,
+                          ),
+                        ],
+                      ),
                   ],
-                ],
+                ),
               ),
             ),
-            SizedBox(width: tokens.space.s12),
-            LiqStatusPill(
-              label: l10n.etiquetaEstado(juego.estado),
-              tone: tonoDeEstado(juego.estado),
+          ),
+          if (conAccion)
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                tokens.space.s16,
+                0,
+                tokens.space.s16,
+                tokens.space.s16,
+              ),
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: LiqButton.secondary(
+                  key: ValueKey<String>('accion-${juego.id}'),
+                  label: etiquetaAccionCaptura(l10n, juego.estado),
+                  semanticLabel:
+                      '${etiquetaAccionCaptura(l10n, juego.estado)} '
+                      '${l10n.juegoContra(juego.rival)}',
+                  icon: Icons.play_arrow_rounded,
+                  expanded: false,
+                  onPressed: () => abrirCaptura(context, ref, juego),
+                ),
+              ),
             ),
-          ],
-        ),
+        ],
       ),
     );
   }

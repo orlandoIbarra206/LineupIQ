@@ -53,13 +53,22 @@ class LiqResultButton extends StatelessWidget {
         child: SizedBox(
           height: 56,
           child: Center(
+            // El código se reduce para caber con el texto muy grande, sin
+            // cortarse ni salirse del botón.
             child: ExcludeSemantics(
-              child: Text(
-                option.label,
-                style: tokens.text.h2.copyWith(
-                  color: selected
-                      ? tokens.colors.onAccent
-                      : tokens.colors.textPrimary,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    option.label,
+                    maxLines: 1,
+                    style: tokens.text.h2.copyWith(
+                      color: selected
+                          ? tokens.colors.onAccent
+                          : tokens.colors.textPrimary,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -78,12 +87,17 @@ class LiqResultGrid extends StatelessWidget {
     required this.onSelected,
     this.selectedIndex,
     this.columns = 4,
+    this.enabled = true,
   });
 
   final List<LiqResultOption> options;
   final ValueChanged<int> onSelected;
   final int? selectedIndex;
   final int columns;
+
+  /// Con false todos los botones quedan deshabilitados (por ejemplo, mientras
+  /// se guarda un turno).
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
@@ -105,7 +119,9 @@ class LiqResultGrid extends StatelessWidget {
                       ? LiqResultButton(
                           option: options[r * columns + c],
                           selected: selectedIndex == r * columns + c,
-                          onPressed: () => onSelected(r * columns + c),
+                          onPressed: enabled
+                              ? () => onSelected(r * columns + c)
+                              : null,
                         )
                       : const SizedBox.shrink(),
                 ),

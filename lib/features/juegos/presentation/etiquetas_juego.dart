@@ -21,6 +21,20 @@ extension EtiquetasJuego on AppLocalizations {
 
   String etiquetaCondicion({required bool somosLocales}) =>
       somosLocales ? condicionLocal : condicionVisitante;
+
+  /// "Ganado", "Perdido" o "Empate" según las carreras de cada equipo.
+  String etiquetaResultado(int nosotros, int rival) {
+    if (nosotros > rival) return resultadoGanado;
+    if (nosotros < rival) return resultadoPerdido;
+    return resultadoEmpate;
+  }
+}
+
+/// Tono del pill de resultado de un juego finalizado.
+LiqPillTone tonoDeResultado(int nosotros, int rival) {
+  if (nosotros > rival) return LiqPillTone.success;
+  if (nosotros < rival) return LiqPillTone.danger;
+  return LiqPillTone.neutral;
 }
 
 /// Tono del pill de estado de un juego.

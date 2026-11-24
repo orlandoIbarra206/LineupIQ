@@ -24,6 +24,10 @@ abstract final class Rutas {
 
   static String juegoEditar(String id) => '/juegos/$id/editar';
 
+  /// Captura en vivo de un juego en curso (pantalla completa, sin barra
+  /// inferior).
+  static String captura(String id) => '/juegos/$id/captura';
+
   /// Pantallas de apoyo del formulario de juego. Reciben su borrador por
   /// `extra` y devuelven el resultado al cerrarse; no tienen enlace directo.
   static const String asistencia = '/planificar/asistencia';

@@ -15,6 +15,10 @@ abstract interface class EquipoRepositorio {
 abstract interface class JugadorRepositorio {
   Stream<List<Jugador>> observarPorEquipo(String equipoId);
 
+  /// Como [observarPorEquipo] pero incluye a quienes se dieron de baja: sus
+  /// turnos ya anotados siguen en los juegos y necesitan su nombre.
+  Stream<List<Jugador>> observarTodosPorEquipo(String equipoId);
+
   /// Lanza `FallaNoEncontrado` si no existe o fue eliminado.
   Future<Jugador> obtener(String jugadorId);
 
@@ -88,6 +92,11 @@ abstract interface class EventoRepositorio {
 
   /// Marca el último evento vigente como eliminado. `null` si no había.
   Future<EventoTurno?> deshacerUltimo(String juegoId);
+
+  /// Reemplaza el último evento vigente por [evento], todo o nada: si falla,
+  /// el último turno queda como estaba. Lanza `FallaRegla` si no hay turno que
+  /// reemplazar.
+  Future<EventoTurno> reemplazarUltimo(NuevoEventoTurno evento);
 
   Stream<List<CarreraRival>> observarCarrerasRival(String juegoId);
 

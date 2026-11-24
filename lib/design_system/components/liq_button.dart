@@ -14,6 +14,7 @@ class LiqButton extends StatelessWidget {
     required this.onPressed,
     this.icon,
     this.expanded = true,
+    this.semanticLabel,
   }) : _kind = _LiqButtonKind.primary;
 
   const LiqButton.secondary({
@@ -22,6 +23,7 @@ class LiqButton extends StatelessWidget {
     required this.onPressed,
     this.icon,
     this.expanded = true,
+    this.semanticLabel,
   }) : _kind = _LiqButtonKind.secondary;
 
   const LiqButton.danger({
@@ -30,9 +32,15 @@ class LiqButton extends StatelessWidget {
     required this.onPressed,
     this.icon,
     this.expanded = true,
+    this.semanticLabel,
   }) : _kind = _LiqButtonKind.danger;
 
   final String label;
+
+  /// Lo que lee el lector de pantalla cuando el texto visible no basta para
+  /// distinguir el botón (por ejemplo, "Iniciar" repetido en cada tarjeta de
+  /// una lista). Por omisión se lee [label].
+  final String? semanticLabel;
 
   /// Nulo = deshabilitado.
   final VoidCallback? onPressed;
@@ -82,6 +90,7 @@ class LiqButton extends StatelessWidget {
 
     return LiqPressable(
       onPressed: onPressed,
+      semanticLabel: semanticLabel,
       borderRadius: radius,
       minSize: Size(expanded ? 0 : tokens.minTapTarget, tokens.minTapTarget),
       child: DecoratedBox(
@@ -99,7 +108,8 @@ class LiqButton extends StatelessWidget {
                 horizontal: tokens.space.s20,
                 vertical: tokens.space.s12,
               ),
-              child: row,
+              // Con etiqueta propia, el texto visible no se lee dos veces.
+              child: semanticLabel == null ? row : ExcludeSemantics(child: row),
             ),
           ),
         ),

@@ -189,6 +189,35 @@ void main() {
       expect(cambiado.numero, isNull);
     });
 
+    test(
+      'observarTodosPorEquipo incluye a quienes se dieron de baja',
+      () async {
+        final Equipo e = await crearEquipo();
+        final Jugador a = await jugadores.crear(
+          equipoId: e.id,
+          nombre: 'Ana',
+          posicion: Posicion.pitcher,
+        );
+        await jugadores.crear(
+          equipoId: e.id,
+          nombre: 'Beto',
+          posicion: Posicion.catcher,
+        );
+        await jugadores.eliminar(a.id);
+
+        expect(
+          (await jugadores.observarPorEquipo(e.id).first).map((j) => j.nombre),
+          <String>['Beto'],
+        );
+        expect(
+          (await jugadores.observarTodosPorEquipo(e.id).first).map(
+            (j) => j.nombre,
+          ),
+          <String>['Ana', 'Beto'],
+        );
+      },
+    );
+
     test('obtener un jugador eliminado o inexistente falla', () async {
       final Equipo e = await crearEquipo();
       final Jugador j = await jugadores.crear(
@@ -671,6 +700,88 @@ void main() {
       // El evento deshecho sigue en la base, con su marca de borrado.
       expect(await db.select(db.eventosTurno).get(), hasLength(3));
     });
+
+    test(
+      'reemplazarUltimo cambia el último turno y conserva el historial',
+      () async {
+        final Equipo e = await crearEquipo();
+        final Juego j = await juegoEnCurso(e.id);
+        final Jugador a = await jugadores.crear(
+          equipoId: e.id,
+          nombre: 'Ana',
+          posicion: Posicion.pitcher,
+        );
+        await eventos.agregar(turno(j.id, a.id));
+        await eventos.agregar(turno(j.id, a.id));
+
+        final EventoTurno nuevo = await eventos.reemplazarUltimo(
+          NuevoEventoTurno(
+            juegoId: j.id,
+            jugadorId: a.id,
+            resultado: TipoResultado.doble,
+            entrada: 1,
+            mitad: Mitad.alta,
+            outsAntes: 0,
+            outsGenerados: 0,
+            carrerasAnotadas: 0,
+            carrerasImpulsadas: 0,
+            movimientos: <MovimientoCorredor>[
+              MovimientoCorredor(
+                jugadorId: a.id,
+                desde: UbicacionCorredor.bateo,
+                hasta: UbicacionCorredor.segunda,
+              ),
+            ],
+          ),
+        );
+
+        expect(nuevo.secuencia, 3); // la secuencia no se reutiliza
+        final List<EventoTurno> vigentes = await eventos
+            .observarPorJuego(j.id)
+            .first;
+        expect(vigentes.map((EventoTurno t) => t.secuencia), <int>[1, 3]);
+        expect(vigentes.last.resultado, TipoResultado.doble);
+        expect(await db.select(db.eventosTurno).get(), hasLength(3));
+      },
+    );
+
+    test('reemplazarUltimo sin turnos falla y no deja nada', () async {
+      final Equipo e = await crearEquipo();
+      final Juego j = await juegoEnCurso(e.id);
+      final Jugador a = await jugadores.crear(
+        equipoId: e.id,
+        nombre: 'Ana',
+        posicion: Posicion.pitcher,
+      );
+      await expectLater(
+        eventos.reemplazarUltimo(turno(j.id, a.id)),
+        throwsA(isA<FallaRegla>()),
+      );
+      expect(await db.select(db.eventosTurno).get(), isEmpty);
+    });
+
+    test(
+      'si el reemplazo es inválido el último turno queda como estaba',
+      () async {
+        final Equipo e = await crearEquipo();
+        final Juego j = await juegoEnCurso(e.id);
+        final Jugador a = await jugadores.crear(
+          equipoId: e.id,
+          nombre: 'Ana',
+          posicion: Posicion.pitcher,
+        );
+        await eventos.agregar(turno(j.id, a.id));
+
+        await expectLater(
+          eventos.reemplazarUltimo(turno(j.id, a.id, outsAntes: 3)),
+          throwsA(isA<FallaValidacion>()),
+        );
+        final List<EventoTurno> vigentes = await eventos
+            .observarPorJuego(j.id)
+            .first;
+        expect(vigentes.map((EventoTurno t) => t.secuencia), <int>[1]);
+      },
+    );
 
     test('rechaza outs imposibles y carreras negativas', () async {
       final Equipo e = await crearEquipo();

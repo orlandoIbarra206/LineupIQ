@@ -1,6 +1,23 @@
 # 0005 · Juegos (fase 6d)
 
-Estado: implementado y probado con widgets; verificación en Android al final.
+Estado: implementado, probado con widgets y verificado en el emulador Android.
+
+## Verificación en Android (2026-11-24)
+
+Emulador Pixel 10 Pro XL (Android 17), con capturas de pantalla: lista de juegos
+vacía y con un juego; formulario completo (campos, tres selectores
+segmentados, reglas, filas de roster y orden, botón fijo); selector de fecha y
+de hora con el tema de LineupIQ (fecha elegida 28 nov, hora 18:00); pantalla de
+roster disponible; pantalla de orden al bat con "Agregar a todos" y **arrastre
+real** (Ana pasó del 1.º al 2.º lugar); guardar; y el detalle del juego con el
+orden ya guardado. No se probó en un teléfono físico a esa fecha ni en iOS.
+
+**Defecto encontrado y corregido en esta verificación:** al volver de un
+selector o de otra pantalla, Flutter devolvía el foco al campo Rival y reabría
+el teclado sin que nadie lo pidiera (se llegó a escribir letras sueltas). Ahora
+se suelta el foco antes de abrir cada selector o pantalla de apoyo, con una
+prueba que lo vigila. También se ajustó el encabezado de la asistencia (el
+contador y el botón quedaban centrados en vez de a los lados).
 
 ## Qué hay
 
