@@ -18,6 +18,8 @@ class LiqColors {
     required this.onAccent,
     required this.success,
     required this.danger,
+    required this.successOnTint,
+    required this.dangerOnTint,
     required this.accentTint,
     required this.successTint,
     required this.dangerTint,
@@ -53,6 +55,14 @@ class LiqColors {
   /// Arcilla: derrotas y alertas.
   final Color danger;
 
+  /// Verde más claro para TEXTO sobre `successTint` (pills). El verde base
+  /// daba 4.41:1; este da 5.2:1. Aprobado por el usuario (etapa 6a).
+  final Color successOnTint;
+
+  /// Rojo más claro para TEXTO sobre `dangerTint` (pills). El rojo base daba
+  /// 3.55:1; este da 5.2:1. Aprobado por el usuario (etapa 6a).
+  final Color dangerOnTint;
+
   /// Acento al 15 % de opacidad (fondos de pills y resaltados).
   final Color accentTint;
 
@@ -74,6 +84,8 @@ class LiqColors {
     onAccent: Color(0xFF1A1208),
     success: Color(0xFF5FA383),
     danger: Color(0xFFC8624F),
+    successOnTint: Color(0xFF75B094),
+    dangerOnTint: Color(0xFFD68B7D),
     accentTint: Color(0x26D39B57),
     successTint: Color(0x265FA383),
     dangerTint: Color(0x26C8624F),
@@ -92,6 +104,8 @@ class LiqColors {
       onAccent: mix(a.onAccent, b.onAccent),
       success: mix(a.success, b.success),
       danger: mix(a.danger, b.danger),
+      successOnTint: mix(a.successOnTint, b.successOnTint),
+      dangerOnTint: mix(a.dangerOnTint, b.dangerOnTint),
       accentTint: mix(a.accentTint, b.accentTint),
       successTint: mix(a.successTint, b.successTint),
       dangerTint: mix(a.dangerTint, b.dangerTint),

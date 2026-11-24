@@ -1,0 +1,45 @@
+{
+  "@@locale": "es",
+
+  "appNombre": "LineupIQ",
+
+  "navInicio": "Inicio",
+  "navJuegos": "Juegos",
+  "navEquipo": "Equipo",
+  "navStats": "Stats",
+  "navLineup": "Lineup",
+
+  "tituloInicio": "Inicio",
+  "tituloJuegos": "Juegos",
+  "tituloEquipo": "Equipo",
+  "tituloStats": "Estadísticas",
+  "tituloLineup": "Alineación",
+
+  "inicioVacioTitulo": "Aquí verás tu próximo juego",
+  "inicioVacioMensaje": "Cuando programes un juego, aparecerá aquí junto con tus números clave.",
+  "juegosVacioTitulo": "Todavía no hay juegos",
+  "juegosVacioMensaje": "Programa el primero para empezar a anotar turnos.",
+  "equipoVacioTitulo": "Tu equipo no tiene jugadores",
+  "equipoVacioMensaje": "Agrega a tu plantilla para poder armar el orden al bat.",
+  "statsVacioTitulo": "Sin estadísticas todavía",
+  "statsVacioMensaje": "Se calculan solas a partir de los turnos que anotes.",
+  "lineupVacioTitulo": "Sin orden al bat",
+  "lineupVacioMensaje": "Cuando tengas jugadores y un juego programado, podrás armar el orden aquí.",
+
+  "bienvenidaTitulo": "Crea tu equipo",
+  "bienvenidaSubtitulo": "Es lo único que necesitas para empezar. Los jugadores los agregas después.",
+  "campoNombreEquipo": "Nombre del equipo",
+  "campoModalidad": "Modalidad",
+  "modalidadFastpitch": "Fastpitch",
+  "modalidadSlowpitch": "Slowpitch",
+  "botonCrearEquipo": "Crear equipo",
+  "errorNombreEquipoVacio": "Escribe el nombre del equipo.",
+  "errorNombreEquipoLargo": "El nombre puede tener hasta 80 caracteres.",
+  "errorGuardarEquipo": "No pudimos guardar el equipo. Intenta de nuevo.",
+
+  "errorAbrirDatosTitulo": "No pudimos abrir tus datos",
+  "errorAbrirDatosMensaje": "Cierra y vuelve a abrir la app. Tus datos siguen guardados en este teléfono.",
+  "botonReintentar": "Reintentar",
+
+  "debugAbrirCatalogo": "Abrir catálogo de diseño"
+}

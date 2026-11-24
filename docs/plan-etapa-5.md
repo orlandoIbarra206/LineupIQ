@@ -1,4 +1,4 @@
-# LineupIQ · Plan de arquitectura y funcionalidades (etapa 5)
+﻿# LineupIQ · Plan de arquitectura y funcionalidades (etapa 5)
 
 Estado: **borrador pendiente de aprobación**. No se implementó nada de lo que
 describe este plan. Fecha: 2026-11-23.
@@ -15,7 +15,7 @@ Etiquetas como en el documento maestro: `[CONFIRMADO]`, `[DISEÑO]`,
 | D1 | Estado: Riverpod (`Notifier`/`AsyncNotifier` como ViewModel), sin generación de código | Aprobar |
 | D2 | Carpetas por funcionalidad, con un **núcleo compartido** (`core/domain`, `core/data`) para entidades, enums y la base de datos | Aprobar (se aparta un poco de 8.2; ver 3.2) |
 | D3 | Modelo de datos: **registro de eventos** (event log) con deshacer por borrado lógico; marcador y estadísticas se derivan, no se guardan | Aprobar |
-| D4 | Esquema v1 con 9 tablas: las 6 del UML ampliadas + `temporada`, `asistencia`, `carrera_rival`, `preferencia` (sección 5) | Aprobar |
+| D4 | Esquema v1 con 10 tablas: las 6 del UML ampliadas + `temporada`, `asistencia`, `carrera_rival`, `preferencia` (sección 5) | Aprobar |
 | D5 | Resultados: empezar con los 8 diseñados; añadir HBP, SF y FC en la fase 6h | Decidir (afecta el UML entregado) |
 | D6 | Pantalla de inicio de sesión: UI real con aviso permanente "modo local, sin verificación" | Decidir entre A y B (sección 7) |
 | D7 | Pestaña Lineup en v1: editor manual del orden al bat; la sugerencia automática queda para después del curso | Decidir (sección 2) |

@@ -46,3 +46,7 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Codigo generado (se recrea con: dart run build_runner build)
+*.g.dart
+lib/core/l10n/generated/

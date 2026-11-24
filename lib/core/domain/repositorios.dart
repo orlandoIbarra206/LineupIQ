@@ -1,0 +1,77 @@
+import 'entidades.dart';
+import 'enums.dart';
+
+/// Contratos de acceso a datos. El dominio y la presentación solo conocen
+/// estas interfaces; la implementación (Drift) vive en `core/data`.
+///
+/// Los métodos de escritura lanzan una `Falla` (ver `core/errors`).
+abstract interface class EquipoRepositorio {
+  /// El equipo activo (en v1 hay uno solo), o `null` si aún no se creó.
+  Stream<Equipo?> observarActivo();
+
+  Future<Equipo> crear({required String nombre, required TipoJuego tipoJuego});
+}
+
+abstract interface class JugadorRepositorio {
+  Stream<List<Jugador>> observarPorEquipo(String equipoId);
+
+  Future<Jugador> crear({
+    required String equipoId,
+    required String nombre,
+    required String posicion,
+    int? numero,
+  });
+
+  Future<void> actualizar(Jugador jugador);
+
+  /// Borrado lógico: el jugador deja de listarse pero sus turnos se conservan.
+  Future<void> eliminar(String jugadorId);
+}
+
+abstract interface class JuegoRepositorio {
+  Stream<List<Juego>> observarPorEquipo(String equipoId);
+  Stream<Juego?> observar(String juegoId);
+  Future<Juego> obtener(String juegoId);
+
+  Future<Juego> crear(NuevoJuego datos);
+
+  /// Solo se puede editar un juego programado.
+  Future<void> actualizar(Juego juego);
+
+  /// Valida la transición con [EstadoJuego.puedePasarA].
+  Future<Juego> cambiarEstado(String juegoId, EstadoJuego destino);
+
+  /// Presencia de cada jugador en el juego (clave = id de jugador).
+  Future<Map<String, bool>> obtenerAsistencia(String juegoId);
+  Future<void> guardarAsistencia(String juegoId, Map<String, bool> presencia);
+
+  Future<Alineacion?> obtenerAlineacion(String juegoId);
+
+  /// Reemplaza el orden al bat completo.
+  Future<Alineacion> guardarAlineacion(String juegoId, List<String> jugadorIds);
+}
+
+abstract interface class EventoRepositorio {
+  /// Eventos vigentes (sin los deshechos) en orden de secuencia.
+  Stream<List<EventoTurno>> observarPorJuego(String juegoId);
+
+  /// Solo si el juego está en curso. Asigna la secuencia.
+  Future<EventoTurno> agregar(NuevoEventoTurno evento);
+
+  /// Marca el último evento vigente como eliminado. `null` si no había.
+  Future<EventoTurno?> deshacerUltimo(String juegoId);
+
+  Stream<List<CarreraRival>> observarCarrerasRival(String juegoId);
+
+  /// Fija las carreras del rival en una entrada (crea o reemplaza).
+  Future<void> establecerCarrerasRival(
+    String juegoId,
+    int entrada,
+    int carreras,
+  );
+}
+
+abstract interface class PreferenciaRepositorio {
+  Future<String?> obtener(String clave);
+  Future<void> guardar(String clave, String valor);
+}

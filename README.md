@@ -1,17 +1,45 @@
-# lineupiq
+# LineupIQ
 
-LineupIQ: registro de juegos y estadisticas de beisbol y softbol amateur
+App móvil para registrar juegos, jugadores y jugadas de béisbol y softbol
+amateur, con estadísticas y gráficas por jugador. Proyecto de la clase de
+aplicaciones móviles. Flutter + Dart, español de México.
 
-## Getting Started
+Documentos de trabajo en `docs/`:
 
-This project is a starting point for a Flutter application.
+- `docs/plan-etapa-5.md`: arquitectura, esquema de base de datos y fases.
+- `docs/decisiones/`: decisiones de diseño y arquitectura.
 
-A few resources to get you started if this is your first Flutter project:
+## Preparar el proyecto en una máquina nueva
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+El código generado (Drift y localización) **no se guarda en git**; se crea con:
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+```powershell
+flutter pub get
+dart run build_runner build
+flutter gen-l10n
+```
+
+Después de cambiar tablas de `lib/core/data/base_de_datos.dart` o cadenas de
+`lib/core/l10n/app_es.arb`, vuelve a ejecutar el comando que corresponda.
+
+## Comprobaciones
+
+```powershell
+dart format lib test
+flutter analyze
+flutter test
+```
+
+## Base de datos
+
+SQLite local con Drift. Cada cambio de esquema sube `schemaVersion`, añade un
+paso en la migración y un volcado nuevo con:
+
+```powershell
+dart run drift_dev schema dump lib/core/data/base_de_datos.dart drift_schemas/
+```
+
+## Catálogo del sistema de diseño
+
+En modo debug, Inicio muestra el botón "Abrir catálogo de diseño". No existe en
+las versiones de producción.

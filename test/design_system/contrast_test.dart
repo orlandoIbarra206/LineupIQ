@@ -31,6 +31,14 @@ void main() {
       c.accent,
       over(c.accentTint, c.surface),
     ),
+    'successOnTint / pill verde sobre surface': (
+      c.successOnTint,
+      over(c.successTint, c.surface),
+    ),
+    'dangerOnTint / pill rojo sobre surface': (
+      c.dangerOnTint,
+      over(c.dangerTint, c.surface),
+    ),
     'success / background': (c.success, c.background),
     'danger / background': (c.danger, c.background),
   };
@@ -46,23 +54,18 @@ void main() {
     expect(failures, isEmpty, reason: 'Pares bajo 4.5:1: $failures');
   });
 
-  // Hallazgo real: los tokens entregados no alcanzan AA en el texto de los
-  // pills verde y rojo (12 px sobre el color al 15 %). No se ajustan los
-  // tonos sin aprobación del usuario (regla 1:1); la prueba queda omitida
-  // hasta decidirlo y documenta el hallazgo.
-  test(
-    'texto de pills de éxito y peligro alcanza AA',
-    () {
-      final double success = contrast(
-        c.success,
-        over(c.successTint, c.surface),
-      );
-      final double danger = contrast(c.danger, over(c.dangerTint, c.surface));
-      expect(success, greaterThanOrEqualTo(4.5)); // hoy: 4.41
-      expect(danger, greaterThanOrEqualTo(4.5)); // hoy: 3.55
-    },
-    skip:
-        'Pendiente de decisión: el verde y el rojo de los tokens quedan bajo '
-        '4.5:1 como texto de pill (4.41 y 3.55).',
-  );
+  // Hallazgo registrado: el verde y el rojo base NO sirven como texto
+  // pequeño sobre `surface` (se usan solo en iconos, barras y números
+  // grandes). Para texto se usan successOnTint/dangerOnTint.
+  test('success y danger base sobre surface: se documenta el contraste', () {
+    final double success = contrast(c.success, c.surface);
+    final double danger = contrast(c.danger, c.surface);
+    // ignore: avoid_print
+    print('${success.toStringAsFixed(2).padLeft(6)}  success / surface');
+    // ignore: avoid_print
+    print('${danger.toStringAsFixed(2).padLeft(6)}  danger / surface');
+    // Texto grande (≥ 18.66 px en negrita o 24 px) solo exige 3:1.
+    expect(success, greaterThanOrEqualTo(3));
+    expect(danger, greaterThanOrEqualTo(3));
+  });
 }

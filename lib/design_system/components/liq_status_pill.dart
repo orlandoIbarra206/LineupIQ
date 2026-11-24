@@ -17,8 +17,14 @@ class LiqStatusPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final LiqTokens tokens = context.liq;
     final (Color foreground, Color background) = switch (tone) {
-      LiqPillTone.success => (tokens.colors.success, tokens.colors.successTint),
-      LiqPillTone.danger => (tokens.colors.danger, tokens.colors.dangerTint),
+      LiqPillTone.success => (
+        tokens.colors.successOnTint,
+        tokens.colors.successTint,
+      ),
+      LiqPillTone.danger => (
+        tokens.colors.dangerOnTint,
+        tokens.colors.dangerTint,
+      ),
       LiqPillTone.accent => (tokens.colors.accent, tokens.colors.accentTint),
       LiqPillTone.neutral => (
         tokens.colors.textMuted,

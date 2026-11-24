@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lineupiq/app/lineup_app.dart';
+import 'package:lineupiq/design_system/design_system.dart';
+import 'package:lineupiq/design_system/gallery/component_gallery.dart';
+
+Widget galeria() =>
+    MaterialApp(theme: buildLiqTheme(), home: const ComponentGallery());
 
 void main() {
-  // Tamaño de teléfono pequeño y grande, para cubrir "al menos tres tamaños".
+  // Teléfono pequeño, mediano y grande: "al menos tres tamaños".
   const List<Size> sizes = <Size>[
     Size(360, 640),
     Size(390, 844),
@@ -18,7 +22,7 @@ void main() {
       addTearDown(tester.view.reset);
 
       final SemanticsHandle handle = tester.ensureSemantics();
-      await tester.pumpWidget(const LineupIqApp());
+      await tester.pumpWidget(galeria());
       await tester.pumpAndSettle();
 
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
@@ -36,7 +40,7 @@ void main() {
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearAllTestValues);
 
-    await tester.pumpWidget(const LineupIqApp());
+    await tester.pumpWidget(galeria());
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
