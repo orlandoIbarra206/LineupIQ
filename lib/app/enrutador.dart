@@ -8,6 +8,7 @@ import '../features/captura/presentation/captura_pantalla.dart';
 import '../features/equipo/presentation/bienvenida_pantalla.dart';
 import '../features/equipo/presentation/equipo_pantalla.dart';
 import '../features/equipo/presentation/jugador_formulario_pantalla.dart';
+import '../features/equipo/presentation/jugador_perfil_pantalla.dart';
 import '../features/estadisticas/presentation/estadisticas_pantalla.dart';
 import '../features/inicio/presentation/inicio_pantalla.dart';
 import '../features/juegos/presentation/asistencia_pantalla.dart';
@@ -153,6 +154,14 @@ final enrutadorProvider = Provider<GoRouter>((Ref ref) {
                     path: 'jugador/nuevo',
                     parentNavigatorKey: raiz,
                     builder: (_, _) => const JugadorFormularioPantalla(),
+                  ),
+                  // 'nuevo' va antes que ':id' para que no se tome como un id.
+                  GoRoute(
+                    path: 'jugador/:id',
+                    parentNavigatorKey: raiz,
+                    builder: (_, GoRouterState state) => JugadorPerfilPantalla(
+                      jugadorId: state.pathParameters['id']!,
+                    ),
                   ),
                   GoRoute(
                     path: 'jugador/:id/editar',

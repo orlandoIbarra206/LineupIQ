@@ -9,3 +9,12 @@ String formatearPromedio(double? valor) {
   final String texto = valor.toStringAsFixed(3);
   return texto.startsWith('0') ? texto.substring(1) : texto;
 }
+
+/// Un cambio entre dos promedios con su signo (`+.024`, `−.012`). El signo
+/// menos es el verdadero (U+2212) para que no se confunda con un guion.
+/// Un cambio que se redondea a cero (`.000`) no lleva signo.
+String formatearCambio(double cambio) {
+  final String magnitud = formatearPromedio(cambio.abs());
+  if (magnitud == '.000') return magnitud;
+  return cambio > 0 ? '+$magnitud' : '−$magnitud';
+}

@@ -1,14 +1,18 @@
-﻿import 'package:drift/native.dart';
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lineupiq/app/lineup_app.dart';
 import 'package:lineupiq/app/proveedores.dart';
 import 'package:lineupiq/core/data/base_de_datos.dart';
+import 'package:lineupiq/core/data/repositorio_evento_drift.dart';
 import 'package:lineupiq/core/data/repositorio_juego_drift.dart';
 import 'package:lineupiq/core/data/repositorio_jugador_drift.dart';
 import 'package:lineupiq/core/domain/entidades.dart';
 import 'package:lineupiq/core/domain/enums.dart';
+import 'package:lineupiq/features/captura/domain/jugada.dart';
+import 'package:lineupiq/features/captura/domain/maquina_juego.dart';
+import 'package:lineupiq/features/captura/domain/situacion_juego.dart';
 
 /// Base en memoria de la prueba en curso.
 BaseDeDatos? _db;
@@ -83,6 +87,43 @@ Future<void> tocarConScroll(WidgetTester tester, Finder finder) async {
   await tester.tap(finder);
 }
 
+/// Ejecuta un trabajo de base de datos como lo haría la propia app: en la zona
+/// de la prueba, dejando correr el reloj real entre cuadro y cuadro.
+///
+/// `tester.runAsync` no sirve cuando la pantalla ya escucha consultas: sus
+/// escuchas viven en la zona del reloj falso y varias escrituras seguidas se
+/// quedan esperando a que ese reloj avance. Aquí se alternan una espera real
+/// y un `pump` hasta que el trabajo termina.
+Future<T> ejecutarEnBase<T>(
+  WidgetTester tester,
+  Future<T> Function() trabajo,
+) async {
+  T? resultado;
+  Object? error;
+  StackTrace? pila;
+  bool listo = false;
+  trabajo().then(
+    (T valor) {
+      resultado = valor;
+      listo = true;
+    },
+    onError: (Object e, StackTrace s) {
+      error = e;
+      pila = s;
+      listo = true;
+    },
+  );
+  for (int i = 0; i < 400 && !listo; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 5)),
+    );
+    await tester.pump(const Duration(milliseconds: 10));
+  }
+  if (!listo) throw StateError('El trabajo de base de datos no terminó');
+  if (error != null) Error.throwWithStackTrace(error!, pila!);
+  return resultado as T;
+}
+
 /// Agrega un juego programado directamente en la base (para preparar una
 /// prueba). Sin asistencia ni orden salvo que se indiquen.
 Future<Juego> sembrarJuego(
@@ -94,8 +135,10 @@ Future<Juego> sembrarJuego(
   Map<String, bool> asistencia = const <String, bool>{},
   List<String> orden = const <String>[],
   EstadoJuego estado = EstadoJuego.programado,
-}) async {
-  final Juego? juego = await tester.runAsync(() async {
+  TipoJuego tipoJuego = TipoJuego.slowpitch,
+  String? lugar,
+}) {
+  return ejecutarEnBase<Juego>(tester, () async {
     final EquipoFila equipo = await db.select(db.equipos).getSingle();
     int contador = 0;
     final RepositorioJuegoDrift repo = RepositorioJuegoDrift(
@@ -107,7 +150,8 @@ Future<Juego> sembrarJuego(
       NuevoJuego(
         equipoId: equipo.id,
         categoria: categoria,
-        tipoJuego: TipoJuego.slowpitch,
+        tipoJuego: tipoJuego,
+        lugar: lugar,
         rival: rival,
         fechaHora: fechaHora ?? DateTime.utc(2026, 6, 6, 18),
       ),
@@ -123,7 +167,6 @@ Future<Juego> sembrarJuego(
     }
     return creado;
   });
-  return juego!;
 }
 
 /// Agrega un jugador directamente en la base (para preparar una prueba).
@@ -133,8 +176,8 @@ Future<Jugador> sembrarJugador(
   required String nombre,
   Posicion posicion = Posicion.shortstop,
   int? numero,
-}) async {
-  final Jugador? jugador = await tester.runAsync(() async {
+}) {
+  return ejecutarEnBase<Jugador>(tester, () async {
     final EquipoFila equipo = await db.select(db.equipos).getSingle();
     final RepositorioJugadorDrift repo = RepositorioJugadorDrift(
       db,
@@ -148,5 +191,60 @@ Future<Jugador> sembrarJugador(
       numero: numero,
     );
   });
-  return jugador!;
+}
+
+/// Anota [turnos] (jugador y resultado) en un juego **en curso**, con las
+/// reglas estándar de avance de corredores, igual que la captura en vivo.
+/// [carrerasRival] fija las del rival por entrada (1.ª, 2.ª…).
+Future<void> sembrarTurnos(
+  WidgetTester tester,
+  BaseDeDatos db,
+  Juego juego,
+  List<(String jugadorId, TipoResultado resultado)> turnos, {
+  List<int> carrerasRival = const <int>[],
+}) {
+  return ejecutarEnBase<void>(tester, () async {
+    int contador = 0;
+    final RepositorioEventoDrift repo = RepositorioEventoDrift(
+      db,
+      () => 'evento-${juego.id}-${contador++}',
+      DateTime.now,
+    );
+    SituacionJuego situacion = const SituacionJuego();
+    for (final (String jugadorId, TipoResultado resultado) in turnos) {
+      final Jugada jugada = MaquinaJuego.resolver(
+        situacion,
+        resultado,
+        jugadorId,
+      );
+      await repo.agregar(
+        MaquinaJuego.construirEvento(
+          juegoId: juego.id,
+          mitad: juego.nuestraMitad,
+          situacion: situacion,
+          jugada: jugada,
+        ),
+      );
+      situacion = MaquinaJuego.aplicar(situacion, jugada);
+    }
+    for (int i = 0; i < carrerasRival.length; i++) {
+      await repo.establecerCarrerasRival(juego.id, i + 1, carrerasRival[i]);
+    }
+  });
+}
+
+/// Pasa un juego en curso a finalizado.
+Future<void> terminarJuegoSembrado(
+  WidgetTester tester,
+  BaseDeDatos db,
+  Juego juego,
+) {
+  return ejecutarEnBase<void>(tester, () async {
+    int contador = 0;
+    await RepositorioJuegoDrift(
+      db,
+      () => 'fin-${juego.id}-${contador++}',
+      DateTime.now,
+    ).cambiarEstado(juego.id, EstadoJuego.finalizado);
+  });
 }

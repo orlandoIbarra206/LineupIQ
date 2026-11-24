@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/rutas.dart';
 import '../../../core/domain/entidades.dart';
 import '../../../core/domain/enums.dart';
 import '../../../core/l10n/l10n.dart';
@@ -135,7 +136,8 @@ class _FormularioState extends ConsumerState<_Formulario> {
     final bool ok = await ref
         .read(guardarJugadorProvider.notifier)
         .eliminar(jugador.id);
-    if (ok && mounted) context.pop();
+    // Sin el jugador no hay perfil al cual volver: se regresa a la plantilla.
+    if (ok && mounted) context.go(Rutas.equipo);
   }
 
   @override

@@ -59,6 +59,7 @@ class LiqPlayerRow extends StatelessWidget {
     required this.name,
     required this.subtitle,
     this.trailing,
+    this.trailingSemanticLabel,
     this.highlightTrailing = false,
     this.showDivider = true,
     this.onTap,
@@ -69,6 +70,10 @@ class LiqPlayerRow extends StatelessWidget {
 
   /// Cifra a la derecha (por ejemplo AVG). Nulo = no se muestra nada.
   final String? trailing;
+
+  /// Cómo se lee la cifra de la derecha ("AVG .312"). Por omisión se lee tal
+  /// cual.
+  final String? trailingSemanticLabel;
 
   /// Resalta la cifra en acento (el mejor del equipo).
   final bool highlightTrailing;
@@ -121,14 +126,16 @@ class LiqPlayerRow extends StatelessWidget {
       ),
     );
 
+    final String? cifra = trailingSemanticLabel ?? trailing;
     if (onTap == null) return MergeSemantics(child: row);
     return LiqPressable(
       onPressed: onTap,
-      semanticLabel: trailing == null
+      semanticLabel: cifra == null
           ? '$name, $subtitle'
-          : '$name, $subtitle, $trailing',
+          : '$name, $subtitle, $cifra',
       pressScale: 0.99,
-      child: row,
+      // La etiqueta ya dice todo: el texto de la fila no se lee dos veces.
+      child: ExcludeSemantics(child: row),
     );
   }
 }

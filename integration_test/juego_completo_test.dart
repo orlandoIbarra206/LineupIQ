@@ -178,5 +178,41 @@ void main() {
     );
     expect(find.text('1 – 2'), findsOneWidget);
     expect(find.text('Perdido'), findsOneWidget);
+
+    // 7. Las estadísticas salen solas de lo capturado: Ana y Beto bateron
+    // dos hits en dos turnos (AVG 1.000) y solo hay un juego (una semana).
+    paso('7 estadísticas');
+    await irA('Stats');
+    expect(find.text('Estadísticas'), findsOneWidget);
+    expect(find.text('Con 2 turnos al bat en 1 juego'), findsOneWidget);
+    expect(find.text('1.000'), findsWidgets);
+    expect(
+      find.text(
+        'Hacen falta turnos en al menos dos semanas distintas para ver la '
+        'tendencia.',
+      ),
+      findsOneWidget,
+    );
+
+    await irA('Equipo');
+    expect(find.text('AVG: Temporada'), findsOneWidget);
+    expect(find.text('1.000'), findsNWidgets(2));
+
+    // El perfil de Ana; con menos de 3 turnos nadie es "mejor del equipo".
+    await tocar(find.text('Ana Ejemplo'));
+    expect(find.text('AVG DE TEMPORADA'), findsOneWidget);
+    expect(find.text('Mejor del equipo'), findsNothing);
+    await tocar(
+      find.descendant(
+        of: find.byType(LiqEncabezadoAtras),
+        matching: find.byType(LiqPressable),
+      ),
+    );
+
+    // Inicio: el récord (0 ganados, 1 perdido) y el último juego.
+    await irA('Inicio');
+    expect(find.text('0-1'), findsOneWidget);
+    expect(find.text('ÚLTIMO JUEGO'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

@@ -417,6 +417,151 @@
   "botonArmarOrden": "Armar orden al bat",
   "detalleEnCursoNota": "Este juego sigue en curso. Cada turno que anotas se guarda al instante.",
 
+  "statsAlcanceTemporada": "Temporada",
+  "statsAlcanceUltimos5": "Últimos 5",
+  "statsAlcanceAmistosos": "Amistosos",
+  "statsModalidadTodas": "Todas",
+  "statsFiltroSemantica": "Juegos que se cuentan",
+  "statsModalidadSemantica": "Modalidad",
+  "statsSinDatosFiltroTitulo": "Sin turnos con este filtro",
+  "statsSinDatosFiltroMensaje": "Todavía no hay turnos anotados en esos juegos. Prueba con otro filtro.",
+  "statsBaseLinea": "{turnos, plural, =1{Con 1 turno al bat} other{Con {turnos} turnos al bat}} en {juegos, plural, =1{1 juego} other{{juegos} juegos}}",
+  "@statsBaseLinea": {
+    "placeholders": {
+      "turnos": { "type": "int" },
+      "juegos": { "type": "int" }
+    }
+  },
+  "statsAvg": "AVG",
+  "statsObp": "OBP",
+  "statsSlg": "SLG",
+  "statsOps": "OPS",
+  "statsAvgSemanaTitulo": "AVG por semana",
+  "statsAvgSemanaVacio": "Hacen falta turnos en al menos dos semanas distintas para ver la tendencia.",
+  "statsAvgSemanaSemantica": "AVG por semana, de {desde} a {hasta}, en {semanas} semanas",
+  "@statsAvgSemanaSemantica": {
+    "placeholders": {
+      "desde": { "type": "String" },
+      "hasta": { "type": "String" },
+      "semanas": { "type": "int" }
+    }
+  },
+  "statsSinCambio": "Sin cambio",
+  "statsCambioSemantica": "Cambio frente a la semana anterior: {cambio}",
+  "@statsCambioSemantica": {
+    "placeholders": {
+      "cambio": { "type": "String" }
+    }
+  },
+  "statsAvgLeyenda": "AVG: {alcance}",
+  "@statsAvgLeyenda": {
+    "placeholders": {
+      "alcance": { "type": "String" }
+    }
+  },
+  "statsAvgNombre": "Promedio de bateo",
+  "statsObpNombre": "Porcentaje de embasado",
+  "statsSlgNombre": "Porcentaje de slugging",
+  "statsOpsNombre": "OPS, embasado más slugging",
+  "perfilNumeroAlBat": "Turnos al bat",
+  "perfilNumeroHits": "Hits",
+  "perfilNumeroJonrones": "Jonrones",
+  "perfilNumeroImpulsadas": "Carreras impulsadas",
+  "perfilNumeroBases": "Bases por bolas",
+  "perfilNumeroPonches": "Ponches",
+  "botonEditarJugador": "Editar jugador",
+  "statsAvgFilaSemantica": "AVG {avg}",
+  "@statsAvgFilaSemantica": {
+    "placeholders": {
+      "avg": { "type": "String" }
+    }
+  },
+
+  "perfilAvgTemporada": "AVG de temporada",
+  "perfilAvgUltimos5": "AVG de los últimos 5 juegos",
+  "perfilAvgAmistosos": "AVG en amistosos",
+  "perfilMejorDelEquipo": "Mejor del equipo",
+  "perfilSinTurnos": "Todavía no tiene turnos al bat con este filtro.",
+  "perfilTendenciaTitulo": "Tendencia",
+  "perfilTendenciaSubtitulo": "AVG acumulado juego a juego",
+  "perfilTendenciaVacio": "Hacen falta turnos en al menos dos juegos para ver la tendencia.",
+  "perfilTendenciaSemantica": "AVG acumulado, de {desde} a {hasta}, en {juegos} juegos",
+  "@perfilTendenciaSemantica": {
+    "placeholders": {
+      "desde": { "type": "String" },
+      "hasta": { "type": "String" },
+      "juegos": { "type": "int" }
+    }
+  },
+  "perfilNumerosTitulo": "Números",
+  "perfilModalidadesTitulo": "Por modalidad",
+  "perfilModalidadSemantica": "{modalidad}: AVG {avg}, OPS {ops}, {turnos, plural, =1{1 turno al bat} other{{turnos} turnos al bat}}",
+  "@perfilModalidadSemantica": {
+    "placeholders": {
+      "modalidad": { "type": "String" },
+      "avg": { "type": "String" },
+      "ops": { "type": "String" },
+      "turnos": { "type": "int" }
+    }
+  },
+  "perfilNumeroSemantica": "{etiqueta}: {valor}",
+  "@perfilNumeroSemantica": {
+    "placeholders": {
+      "etiqueta": { "type": "String" },
+      "valor": { "type": "String" }
+    }
+  },
+
+  "inicioSaludoManana": "Buenos días, coach",
+  "inicioSaludoTarde": "Buenas tardes, coach",
+  "inicioSaludoNoche": "Buenas noches, coach",
+  "inicioProximoJuego": "Próximo juego",
+  "inicioJuegoEnCurso": "Juego en curso",
+  "inicioAnotarJuego": "Anotar juego",
+  "inicioProgramarJuego": "Programar juego",
+  "inicioRecord": "Récord",
+  "inicioLiderTitulo": "Líder de bateo",
+  "inicioLiderSin": "Nadie llega todavía a {minimo} turnos al bat. Los promedios con menos turnos engañan.",
+  "@inicioLiderSin": {
+    "placeholders": {
+      "minimo": { "type": "int" }
+    }
+  },
+  "inicioLiderSemantica": "{nombre}, AVG {avg}, {turnos, plural, =1{1 turno al bat} other{{turnos} turnos al bat}}",
+  "@inicioLiderSemantica": {
+    "placeholders": {
+      "nombre": { "type": "String" },
+      "avg": { "type": "String" },
+      "turnos": { "type": "int" }
+    }
+  },
+  "inicioUltimoJuegoTitulo": "Último juego",
+  "inicioUltimoDestacado": "Más hits: {nombre}, {hits} de {turnos}",
+  "@inicioUltimoDestacado": {
+    "placeholders": {
+      "nombre": { "type": "String" },
+      "hits": { "type": "int" },
+      "turnos": { "type": "int" }
+    }
+  },
+  "inicioUltimoSemantica": "{rival}, {resultado} {nosotros} a {rivalCarreras}",
+  "@inicioUltimoSemantica": {
+    "placeholders": {
+      "rival": { "type": "String" },
+      "resultado": { "type": "String" },
+      "nosotros": { "type": "int" },
+      "rivalCarreras": { "type": "int" }
+    }
+  },
+  "inicioRecordSemantica": "Récord: {ganados} ganados, {perdidos} perdidos, {empatados} empatados",
+  "@inicioRecordSemantica": {
+    "placeholders": {
+      "ganados": { "type": "int" },
+      "perdidos": { "type": "int" },
+      "empatados": { "type": "int" }
+    }
+  },
+
   "errorAbrirDatosTitulo": "No pudimos abrir tus datos",
   "errorAbrirDatosMensaje": "Cierra y vuelve a abrir la app. Tus datos siguen guardados en este teléfono.",
   "botonReintentar": "Reintentar",

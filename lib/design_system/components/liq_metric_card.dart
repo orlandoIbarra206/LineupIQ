@@ -22,41 +22,61 @@ class LiqMetricCard extends StatelessWidget {
     required this.label,
     required this.value,
     this.emphasis = LiqMetricEmphasis.none,
+    this.semanticLabel,
   });
 
   final String label;
   final String value;
   final LiqMetricEmphasis emphasis;
 
+  /// Lo que lee el lector de pantalla cuando la etiqueta visible es una sigla
+  /// ("AVG", "RBI"): por ejemplo "Promedio de bateo .312". Por omisión se lee
+  /// la etiqueta seguida de la cifra.
+  final String? semanticLabel;
+
   @override
   Widget build(BuildContext context) {
     final LiqTokens tokens = context.liq;
     final bool accent = emphasis != LiqMetricEmphasis.none;
 
-    return MergeSemantics(
-      child: LiqCard(
-        color: emphasis == LiqMetricEmphasis.tinted
-            ? Color.alphaBlend(tokens.colors.accentTint, tokens.colors.surface)
-            : null,
-        padding: EdgeInsets.symmetric(
-          horizontal: tokens.space.s12,
-          vertical: tokens.space.s12,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Text(label.toUpperCase(), style: tokens.text.caption),
-            SizedBox(height: tokens.space.s8),
-            Text(
+    final Widget tarjeta = LiqCard(
+      color: emphasis == LiqMetricEmphasis.tinted
+          ? Color.alphaBlend(tokens.colors.accentTint, tokens.colors.surface)
+          : null,
+      padding: EdgeInsets.symmetric(
+        horizontal: tokens.space.s12,
+        vertical: tokens.space.s12,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Text(label.toUpperCase(), style: tokens.text.caption),
+          SizedBox(height: tokens.space.s8),
+          // La cifra se reduce si no cabe (texto muy grande, tarjetas
+          // angostas) en vez de partirse en dos líneas.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
               value,
+              maxLines: 1,
               style: tokens.text.figureM.copyWith(
                 color: accent ? tokens.colors.accent : null,
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
+    );
+
+    final String? lectura = semanticLabel;
+    if (lectura == null) return MergeSemantics(child: tarjeta);
+    return Semantics(
+      container: true,
+      label: lectura,
+      excludeSemantics: true,
+      child: tarjeta,
     );
   }
 }

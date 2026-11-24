@@ -78,6 +78,9 @@ class _LiqLineChartState extends State<LiqLineChart>
         : null;
 
     return Semantics(
+      // Nodo propio: sin `container` la descripción se fundía con los textos
+      // vecinos y el lector de pantalla no la anunciaba por separado.
+      container: true,
       label: widget.semanticLabel,
       image: true,
       child: ExcludeSemantics(

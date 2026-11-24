@@ -40,6 +40,65 @@ class RepositorioEventoDrift implements EventoRepositorio {
     );
   }
 
+  /// Códigos de los estados de un juego que ya empezó.
+  static final List<String> _estadosIniciados = <String>[
+    EstadoJuego.enCurso.codigo,
+    EstadoJuego.finalizado.codigo,
+  ];
+
+  @override
+  Stream<List<EventoTurno>> observarPorEquipo(String equipoId) {
+    final JoinedSelectStatement<HasResultSet, dynamic> consulta =
+        _db.select(_db.eventosTurno).join(<Join<HasResultSet, dynamic>>[
+            innerJoin(
+              _db.juegos,
+              _db.juegos.id.equalsExp(_db.eventosTurno.juegoId),
+            ),
+          ])
+          ..where(
+            _db.juegos.equipoId.equals(equipoId) &
+                _db.juegos.eliminadoEn.isNull() &
+                _db.juegos.estado.isIn(_estadosIniciados) &
+                _db.eventosTurno.eliminadoEn.isNull(),
+          )
+          ..orderBy(<OrderingTerm>[
+            OrderingTerm.asc(_db.eventosTurno.juegoId),
+            OrderingTerm.asc(_db.eventosTurno.secuencia),
+          ]);
+    return consulta.watch().map(
+      (List<TypedResult> filas) => <EventoTurno>[
+        for (final TypedResult f in filas)
+          eventoDeFila(f.readTable(_db.eventosTurno)),
+      ],
+    );
+  }
+
+  @override
+  Stream<List<CarreraRival>> observarCarrerasRivalPorEquipo(String equipoId) {
+    final JoinedSelectStatement<HasResultSet, dynamic> consulta =
+        _db.select(_db.carrerasRival).join(<Join<HasResultSet, dynamic>>[
+          innerJoin(
+            _db.juegos,
+            _db.juegos.id.equalsExp(_db.carrerasRival.juegoId),
+          ),
+        ])..where(
+          _db.juegos.equipoId.equals(equipoId) &
+              _db.juegos.eliminadoEn.isNull() &
+              _db.juegos.estado.isIn(_estadosIniciados) &
+              _db.carrerasRival.eliminadoEn.isNull(),
+        );
+    return consulta.watch().map(
+      (List<TypedResult> filas) => <CarreraRival>[
+        for (final TypedResult f in filas)
+          CarreraRival(
+            juegoId: f.readTable(_db.carrerasRival).juegoId,
+            entrada: f.readTable(_db.carrerasRival).entrada,
+            carreras: f.readTable(_db.carrerasRival).carreras,
+          ),
+      ],
+    );
+  }
+
   @override
   Future<EventoTurno> agregar(NuevoEventoTurno e) async {
     if (e.entrada < 1) {

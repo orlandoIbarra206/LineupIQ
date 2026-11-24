@@ -87,6 +87,14 @@ abstract interface class EventoRepositorio {
   /// Eventos vigentes (sin los deshechos) en orden de secuencia.
   Stream<List<EventoTurno>> observarPorJuego(String juegoId);
 
+  /// Eventos vigentes de todos los juegos del equipo que ya empezaron (en curso
+  /// o finalizados), por juego y secuencia. Es la base de las estadísticas: los
+  /// juegos programados o cancelados no aportan turnos.
+  Stream<List<EventoTurno>> observarPorEquipo(String equipoId);
+
+  /// Carreras del rival de todos los juegos del equipo que ya empezaron.
+  Stream<List<CarreraRival>> observarCarrerasRivalPorEquipo(String equipoId);
+
   /// Solo si el juego está en curso. Asigna la secuencia.
   Future<EventoTurno> agregar(NuevoEventoTurno evento);
 

@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -7,6 +7,11 @@ import '../../../app/proveedores.dart';
 import '../../../core/domain/entidades.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../design_system/design_system.dart';
+import '../../estadisticas/domain/estadisticas_resumen.dart';
+import '../../estadisticas/domain/formato_estadistico.dart';
+import '../../estadisticas/domain/vista_estadisticas.dart';
+import '../../estadisticas/presentation/estadisticas_providers.dart';
+import '../../estadisticas/presentation/etiquetas_estadisticas.dart';
 import 'etiquetas_equipo.dart';
 import 'jugadores_providers.dart';
 
@@ -107,32 +112,74 @@ class _EncabezadoEquipo extends StatelessWidget {
   }
 }
 
-class _Plantilla extends StatelessWidget {
+class _Plantilla extends ConsumerWidget {
   const _Plantilla({required this.jugadores});
 
   final List<Jugador> jugadores;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final LiqTokens tokens = context.liq;
     final AppLocalizations l10n = context.l10n;
+    final VistaEstadisticas? stats = ref.watch(vistaEstadisticasProvider).value;
+    // Mientras no haya un solo turno anotado no se muestra ningún AVG: una
+    // columna de "—" no dice nada y estorba en el primer uso.
+    final bool conTurnos =
+        ref.watch(juegosConTurnosProvider).value?.isNotEmpty ?? false;
+
+    // El que más batea arriba; quien no tiene turnos al final, por nombre.
+    final List<Jugador> ordenados = <Jugador>[...jugadores];
+    if (stats != null && conTurnos) {
+      ordenados.sort((Jugador a, Jugador b) {
+        final EstadisticasResumen ra = stats.deJugador(a.id);
+        final EstadisticasResumen rb = stats.deJugador(b.id);
+        final double? aa = ra.avg;
+        final double? ab = rb.avg;
+        if (aa == null && ab == null) return a.nombre.compareTo(b.nombre);
+        if (aa == null) return 1;
+        if (ab == null) return -1;
+        final int porAvg = ab.compareTo(aa);
+        if (porAvg != 0) return porAvg;
+        final int porTurnos = rb.alBat.compareTo(ra.alBat);
+        return porTurnos != 0 ? porTurnos : a.nombre.compareTo(b.nombre);
+      });
+    }
 
     return Column(
       children: <Widget>[
+        if (stats != null && conTurnos)
+          Padding(
+            padding: EdgeInsets.only(bottom: tokens.space.s4),
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: Text(
+                l10n.statsAvgLeyenda(l10n.etiquetaFiltro(stats.filtro)),
+                style: tokens.text.caption,
+              ),
+            ),
+          ),
         Expanded(
           child: ListView.builder(
-            itemCount: jugadores.length,
+            itemCount: ordenados.length,
             itemBuilder: (BuildContext context, int i) {
-              final Jugador jugador = jugadores[i];
+              final Jugador jugador = ordenados[i];
               final String posicion = l10n.etiquetaPosicion(jugador.posicion);
+              final String? avg = stats != null && conTurnos
+                  ? formatearPromedio(stats.deJugador(jugador.id).avg)
+                  : null;
               return LiqPlayerRow(
                 key: ValueKey<String>('jugador-${jugador.id}'),
                 name: jugador.nombre,
                 subtitle: jugador.numero == null
                     ? posicion
                     : l10n.jugadorPosicionNumero(posicion, jugador.numero!),
-                showDivider: i < jugadores.length - 1,
-                onTap: () => context.push(Rutas.jugadorEditar(jugador.id)),
+                trailing: avg,
+                trailingSemanticLabel: avg == null
+                    ? null
+                    : l10n.statsAvgFilaSemantica(avg),
+                highlightTrailing: stats?.liderId == jugador.id,
+                showDivider: i < ordenados.length - 1,
+                onTap: () => context.push(Rutas.jugadorPerfil(jugador.id)),
               );
             },
           ),

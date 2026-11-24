@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lineupiq/core/data/base_de_datos.dart';
@@ -820,6 +822,81 @@ void main() {
         eventos.establecerCarrerasRival(j.id, 1, -1),
         throwsA(isA<FallaValidacion>()),
       );
+    });
+
+    test('observarPorEquipo junta los turnos vigentes de sus juegos', () async {
+      final Equipo e = await crearEquipo();
+      final Equipo otro = await equipos.crear(
+        nombre: 'Otro equipo',
+        tipoJuego: TipoJuego.fastpitch,
+      );
+      final Jugador a = await jugadores.crear(
+        equipoId: e.id,
+        nombre: 'Ana',
+        posicion: Posicion.pitcher,
+      );
+      final Jugador z = await jugadores.crear(
+        equipoId: otro.id,
+        nombre: 'Zoe',
+        posicion: Posicion.pitcher,
+      );
+
+      final Juego uno = await juegoEnCurso(e.id);
+      await eventos.agregar(turno(uno.id, a.id));
+      await eventos.agregar(turno(uno.id, a.id));
+      await eventos.deshacerUltimo(uno.id); // este ya no cuenta
+      await eventos.establecerCarrerasRival(uno.id, 1, 2);
+      await juegos.cambiarEstado(uno.id, EstadoJuego.finalizado);
+
+      final Juego dos = await juegoEnCurso(e.id);
+      await eventos.agregar(turno(dos.id, a.id));
+      await eventos.establecerCarrerasRival(dos.id, 1, 1);
+
+      // Un juego que no ha empezado no aporta nada.
+      await crearJuego(e.id);
+
+      // Los turnos de otro equipo no se mezclan.
+      final Juego ajeno = await juegoEnCurso(otro.id);
+      await eventos.agregar(turno(ajeno.id, z.id));
+      await eventos.establecerCarrerasRival(ajeno.id, 1, 9);
+
+      final List<EventoTurno> lista = await eventos
+          .observarPorEquipo(e.id)
+          .first;
+      expect(
+        lista.map((EventoTurno t) => (t.juegoId, t.secuencia)).toSet(),
+        <(String, int)>{(uno.id, 1), (dos.id, 1)},
+      );
+
+      final List<CarreraRival> rival = await eventos
+          .observarCarrerasRivalPorEquipo(e.id)
+          .first;
+      expect(
+        rival.map((CarreraRival c) => (c.juegoId, c.carreras)).toSet(),
+        <(String, int)>{(uno.id, 2), (dos.id, 1)},
+      );
+    });
+
+    test('observarPorEquipo se actualiza al anotar un turno', () async {
+      final Equipo e = await crearEquipo();
+      final Juego j = await juegoEnCurso(e.id);
+      final Jugador a = await jugadores.crear(
+        equipoId: e.id,
+        nombre: 'Ana',
+        posicion: Posicion.pitcher,
+      );
+
+      final List<int> cantidades = <int>[];
+      final StreamSubscription<List<EventoTurno>> sub = eventos
+          .observarPorEquipo(e.id)
+          .listen((List<EventoTurno> l) => cantidades.add(l.length));
+      await Future<void>.delayed(Duration.zero);
+      await eventos.agregar(turno(j.id, a.id));
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await sub.cancel();
+
+      expect(cantidades.first, 0);
+      expect(cantidades.last, 1);
     });
   });
 

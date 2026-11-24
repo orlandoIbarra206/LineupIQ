@@ -1,4 +1,4 @@
-﻿import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lineupiq/core/data/base_de_datos.dart';
@@ -22,6 +22,13 @@ Future<void> tocar(WidgetTester tester, Finder finder) async {
     scrollable: find.byType(Scrollable).first,
   );
   await tester.tap(finder);
+}
+
+/// Abre el editor de un jugador: su fila lleva al perfil y de ahí a "Editar".
+Future<void> abrirEdicion(WidgetTester tester, String nombre) async {
+  await tester.tap(find.text(nombre));
+  await esperarDatos(tester);
+  await tester.tap(find.byKey(const ValueKey<String>('editar-jugador')));
 }
 
 Future<void> irAEquipo(WidgetTester tester) async {
@@ -220,7 +227,7 @@ void main() {
       await irAEquipo(tester);
       await esperarDatos(tester);
 
-      await tester.tap(find.text('Ana Ejemplo'));
+      await abrirEdicion(tester, 'Ana Ejemplo');
       await tester.pumpAndSettle();
       expect(find.text('Editar jugador'), findsOneWidget);
       expect(find.text('Ana Ejemplo'), findsOneWidget); // en el campo
@@ -232,7 +239,9 @@ void main() {
       await tester.tap(find.byKey(botonGuardar));
       await esperarDatos(tester);
 
-      expect(find.text('Editar jugador'), findsNothing);
+      // Al guardar se vuelve al perfil, ya con los datos nuevos.
+      expect(find.byKey(botonGuardar), findsNothing);
+      expect(find.byKey(const ValueKey<String>('editar-jugador')), findsOne);
       expect(find.text('Ana Nueva'), findsOneWidget);
       expect(find.text('Catcher · #7'), findsOneWidget);
       final JugadorFila fila = (await jugadoresEnBase(tester, db)).single;
@@ -247,7 +256,7 @@ void main() {
       await sembrarJugador(tester, db, nombre: 'Ana Ejemplo');
       await irAEquipo(tester);
       await esperarDatos(tester);
-      await tester.tap(find.text('Ana Ejemplo'));
+      await abrirEdicion(tester, 'Ana Ejemplo');
       await tester.pumpAndSettle();
 
       await tocar(tester, find.byKey(botonEliminar));
@@ -276,7 +285,7 @@ void main() {
         await sembrarJugador(tester, db, nombre: 'Ana Ejemplo');
         await irAEquipo(tester);
         await esperarDatos(tester);
-        await tester.tap(find.text('Ana Ejemplo'));
+        await abrirEdicion(tester, 'Ana Ejemplo');
         await tester.pumpAndSettle();
 
         await tocar(tester, find.byKey(botonEliminar));
@@ -302,7 +311,7 @@ void main() {
         final Jugador ana = await sembrarJugador(tester, db, nombre: 'Ana');
         await irAEquipo(tester);
         await esperarDatos(tester);
-        await tester.tap(find.text('Ana'));
+        await abrirEdicion(tester, 'Ana');
         await tester.pumpAndSettle();
         // Se elimina por otro lado mientras el formulario está abierto.
         await tester.runAsync(

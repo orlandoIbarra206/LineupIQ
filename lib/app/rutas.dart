@@ -12,8 +12,10 @@ abstract final class Rutas {
   /// Alta de jugador (pantalla completa, sin barra inferior).
   static const String jugadorNuevo = '/equipo/jugador/nuevo';
 
-  /// Edición de un jugador. El perfil con estadísticas llegará en la fase 6f
-  /// en `/equipo/jugador/:id`.
+  /// Perfil de un jugador con sus estadísticas (pantalla completa).
+  static String jugadorPerfil(String id) => '/equipo/jugador/$id';
+
+  /// Edición de un jugador (se abre desde su perfil).
   static String jugadorEditar(String id) => '/equipo/jugador/$id/editar';
 
   /// Alta de un juego (pantalla completa, sin barra inferior).
