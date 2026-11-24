@@ -8,6 +8,7 @@ import '../core/data/repositorio_evento_drift.dart';
 import '../core/data/repositorio_juego_drift.dart';
 import '../core/data/repositorio_jugador_drift.dart';
 import '../core/data/repositorio_preferencia_drift.dart';
+import '../core/data/repositorio_temporada_drift.dart';
 import '../core/domain/entidades.dart';
 import '../core/domain/repositorios.dart';
 
@@ -47,6 +48,14 @@ final jugadorRepositorioProvider = Provider<JugadorRepositorio>(
 
 final juegoRepositorioProvider = Provider<JuegoRepositorio>(
   (Ref ref) => RepositorioJuegoDrift(
+    ref.watch(baseDeDatosProvider),
+    ref.watch(idGeneradorProvider),
+    ref.watch(relojProvider),
+  ),
+);
+
+final temporadaRepositorioProvider = Provider<TemporadaRepositorio>(
+  (Ref ref) => RepositorioTemporadaDrift(
     ref.watch(baseDeDatosProvider),
     ref.watch(idGeneradorProvider),
     ref.watch(relojProvider),

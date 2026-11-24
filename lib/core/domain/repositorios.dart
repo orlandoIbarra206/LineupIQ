@@ -38,6 +38,22 @@ abstract interface class JuegoRepositorio {
 
   Future<Juego> crear(NuevoJuego datos);
 
+  /// Crea un juego programado junto con su asistencia y su orden al bat, todo
+  /// o nada. El orden solo puede incluir a jugadores que asisten.
+  Future<Juego> programar(
+    NuevoJuego datos, {
+    required Map<String, bool> asistencia,
+    required List<String> orden,
+  });
+
+  /// Edita un juego programado y reemplaza su asistencia y orden al bat, todo
+  /// o nada.
+  Future<void> reprogramar(
+    Juego juego, {
+    required Map<String, bool> asistencia,
+    required List<String> orden,
+  });
+
   /// Solo se puede editar un juego programado.
   Future<void> actualizar(Juego juego);
 
@@ -52,6 +68,15 @@ abstract interface class JuegoRepositorio {
 
   /// Reemplaza el orden al bat completo.
   Future<Alineacion> guardarAlineacion(String juegoId, List<String> jugadorIds);
+}
+
+abstract interface class TemporadaRepositorio {
+  /// La temporada activa del equipo. Si no hay ninguna, crea una con
+  /// [nombrePorDefecto].
+  Future<Temporada> obtenerOCrearActiva(
+    String equipoId, {
+    required String nombrePorDefecto,
+  });
 }
 
 abstract interface class EventoRepositorio {

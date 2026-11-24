@@ -75,6 +75,67 @@ ThemeData buildLiqTheme() {
       selectionColor: c.accentTint,
       selectionHandleColor: c.accent,
     ),
+    datePickerTheme: DatePickerThemeData(
+      backgroundColor: c.surface,
+      surfaceTintColor: Colors.transparent,
+      headerBackgroundColor: c.surfaceAlt,
+      headerForegroundColor: c.textPrimary,
+      shape: RoundedRectangleBorder(
+        borderRadius: tokens.radius.all(tokens.radius.xl),
+        side: BorderSide(color: c.border),
+      ),
+      dayForegroundColor: WidgetStateProperty.resolveWith(
+        (Set<WidgetState> s) =>
+            s.contains(WidgetState.selected) ? c.onAccent : c.textPrimary,
+      ),
+      dayBackgroundColor: WidgetStateProperty.resolveWith(
+        (Set<WidgetState> s) =>
+            s.contains(WidgetState.selected) ? c.accent : Colors.transparent,
+      ),
+      todayForegroundColor: WidgetStateProperty.resolveWith(
+        (Set<WidgetState> s) =>
+            s.contains(WidgetState.selected) ? c.onAccent : c.accent,
+      ),
+      todayBorder: BorderSide(color: c.accent),
+      yearForegroundColor: WidgetStateProperty.resolveWith(
+        (Set<WidgetState> s) =>
+            s.contains(WidgetState.selected) ? c.onAccent : c.textPrimary,
+      ),
+      yearBackgroundColor: WidgetStateProperty.resolveWith(
+        (Set<WidgetState> s) =>
+            s.contains(WidgetState.selected) ? c.accent : Colors.transparent,
+      ),
+    ),
+    timePickerTheme: TimePickerThemeData(
+      backgroundColor: c.surface,
+      dialBackgroundColor: c.surfaceAlt,
+      dialHandColor: c.accent,
+      dialTextColor: WidgetStateColor.resolveWith(
+        (Set<WidgetState> s) =>
+            s.contains(WidgetState.selected) ? c.onAccent : c.textPrimary,
+      ),
+      hourMinuteColor: WidgetStateColor.resolveWith(
+        (Set<WidgetState> s) =>
+            s.contains(WidgetState.selected) ? c.accent : c.surfaceAlt,
+      ),
+      hourMinuteTextColor: WidgetStateColor.resolveWith(
+        (Set<WidgetState> s) =>
+            s.contains(WidgetState.selected) ? c.onAccent : c.textPrimary,
+      ),
+      dayPeriodColor: WidgetStateColor.resolveWith(
+        (Set<WidgetState> s) =>
+            s.contains(WidgetState.selected) ? c.accent : Colors.transparent,
+      ),
+      dayPeriodTextColor: WidgetStateColor.resolveWith(
+        (Set<WidgetState> s) =>
+            s.contains(WidgetState.selected) ? c.onAccent : c.textMuted,
+      ),
+      entryModeIconColor: c.textMuted,
+      shape: RoundedRectangleBorder(
+        borderRadius: tokens.radius.all(tokens.radius.xl),
+        side: BorderSide(color: c.border),
+      ),
+    ),
     extensions: <ThemeExtension<dynamic>>[tokens],
   );
 }

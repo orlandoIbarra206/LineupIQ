@@ -216,6 +216,56 @@ class RepositorioJuegoDrift implements JuegoRepositorio {
   }
 
   @override
+  Future<Juego> programar(
+    NuevoJuego datos, {
+    required Map<String, bool> asistencia,
+    required List<String> orden,
+  }) {
+    return _db.transaction(() async {
+      final Juego juego = await crear(datos);
+      await _planificar(juego.id, asistencia, orden);
+      return obtener(juego.id);
+    });
+  }
+
+  @override
+  Future<void> reprogramar(
+    Juego juego, {
+    required Map<String, bool> asistencia,
+    required List<String> orden,
+  }) {
+    return _db.transaction(() async {
+      await actualizar(juego);
+      await _planificar(juego.id, asistencia, orden);
+    });
+  }
+
+  /// Guarda la asistencia y el orden al bat juntos. El orden solo puede
+  /// incluir a quienes asisten. Cualquier fallo deshace toda la operación.
+  Future<void> _planificar(
+    String juegoId,
+    Map<String, bool> asistencia,
+    List<String> orden,
+  ) async {
+    for (final String id in orden) {
+      if (asistencia[id] != true) {
+        throw const FallaValidacion(
+          'orden',
+          'El orden al bat incluye a un jugador que no asiste',
+        );
+      }
+    }
+    try {
+      await guardarAsistencia(juegoId, asistencia);
+      await guardarAlineacion(juegoId, orden);
+    } on Falla {
+      rethrow;
+    } on Object catch (e) {
+      throw FallaDatos('No se pudo guardar la asistencia y el orden: $e');
+    }
+  }
+
+  @override
   Future<Alineacion?> obtenerAlineacion(String juegoId) async {
     final AlineacionFila? cab =
         await (_db.select(_db.alineaciones)..where(

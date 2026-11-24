@@ -9,7 +9,12 @@ import '../features/equipo/presentation/equipo_pantalla.dart';
 import '../features/equipo/presentation/jugador_formulario_pantalla.dart';
 import '../features/estadisticas/presentation/estadisticas_pantalla.dart';
 import '../features/inicio/presentation/inicio_pantalla.dart';
+import '../features/juegos/presentation/asistencia_pantalla.dart';
+import '../features/juegos/presentation/juego_detalle_pantalla.dart';
+import '../features/juegos/presentation/juego_formulario_pantalla.dart';
 import '../features/juegos/presentation/juegos_pantalla.dart';
+import '../features/juegos/presentation/orden_al_bat_pantalla.dart';
+import '../features/juegos/presentation/planificacion_args.dart';
 import '../features/lineup/presentation/lineup_pantalla.dart';
 import 'estructura_con_navegacion.dart';
 import 'pantallas_de_sistema.dart';
@@ -69,6 +74,22 @@ final enrutadorProvider = Provider<GoRouter>((Ref ref) {
           path: Rutas.galeria,
           builder: (_, _) => const ComponentGallery(),
         ),
+      // Pantallas de apoyo del formulario de juego: reciben su borrador por
+      // `extra`. Sin él (por ejemplo, tras restaurar la app) se vuelve a Juegos.
+      GoRoute(
+        path: Rutas.asistencia,
+        redirect: (_, GoRouterState state) =>
+            state.extra is AsistenciaArgs ? null : Rutas.juegos,
+        builder: (_, GoRouterState state) =>
+            AsistenciaPantalla(args: state.extra! as AsistenciaArgs),
+      ),
+      GoRoute(
+        path: Rutas.ordenAlBat,
+        redirect: (_, GoRouterState state) =>
+            state.extra is OrdenArgs ? null : Rutas.juegos,
+        builder: (_, GoRouterState state) =>
+            OrdenAlBatPantalla(args: state.extra! as OrdenArgs),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (_, _, StatefulNavigationShell shell) =>
             EstructuraConNavegacion(shell: shell),
@@ -86,6 +107,31 @@ final enrutadorProvider = Provider<GoRouter>((Ref ref) {
               GoRoute(
                 path: Rutas.juegos,
                 builder: (_, _) => const JuegosPantalla(),
+                routes: <RouteBase>[
+                  // 'nuevo' va antes que ':id' para que no se tome como un id.
+                  GoRoute(
+                    path: 'nuevo',
+                    parentNavigatorKey: raiz,
+                    builder: (_, _) => const JuegoFormularioPantalla(),
+                  ),
+                  GoRoute(
+                    path: ':id',
+                    parentNavigatorKey: raiz,
+                    builder: (_, GoRouterState state) => JuegoDetallePantalla(
+                      juegoId: state.pathParameters['id']!,
+                    ),
+                    routes: <RouteBase>[
+                      GoRoute(
+                        path: 'editar',
+                        parentNavigatorKey: raiz,
+                        builder: (_, GoRouterState state) =>
+                            JuegoFormularioPantalla(
+                              juegoId: state.pathParameters['id'],
+                            ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ],
           ),

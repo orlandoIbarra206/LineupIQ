@@ -90,6 +90,124 @@
   "posicionBateadorDesignado": "Bateador designado",
   "posicionJardineroExtra": "Jardinero extra",
 
+  "botonListo": "Listo",
+
+  "juegosFiltroTemporada": "Temporada",
+  "juegosFiltroAmistosos": "Amistosos",
+  "juegosVacioCategoriaTitulo": "No hay juegos en esta categoría",
+  "juegosVacioCategoriaMensaje": "Programa uno o cambia de categoría para ver los demás.",
+  "botonNuevoJuego": "Nuevo juego",
+  "juegoContra": "vs {rival}",
+  "@juegoContra": {
+    "placeholders": {
+      "rival": { "type": "String" }
+    }
+  },
+  "juegoFechaHora": "{fecha} · {hora}",
+  "@juegoFechaHora": {
+    "placeholders": {
+      "fecha": { "type": "String" },
+      "hora": { "type": "String" }
+    }
+  },
+  "estadoJuegoProgramado": "Programado",
+  "estadoJuegoEnCurso": "En curso",
+  "estadoJuegoFinalizado": "Finalizado",
+  "estadoJuegoCancelado": "Cancelado",
+  "categoriaTemporada": "Temporada",
+  "categoriaAmistoso": "Amistoso",
+  "condicionLocal": "Local",
+  "condicionVisitante": "Visitante",
+  "temporadaPorDefecto": "Temporada {anio}",
+  "@temporadaPorDefecto": {
+    "placeholders": {
+      "anio": { "type": "String" }
+    }
+  },
+
+  "tituloNuevoJuego": "Nuevo juego",
+  "subtituloNuevoJuego": "Configura el próximo encuentro",
+  "tituloEditarJuego": "Editar juego",
+  "campoRival": "Rival",
+  "campoFecha": "Fecha",
+  "campoHora": "Hora",
+  "campoLugar": "Lugar (opcional)",
+  "campoCategoria": "Categoría",
+  "campoCondicion": "Condición",
+  "campoEntradas": "Entradas",
+  "campoBateadores": "Bateadores en el orden",
+  "seccionReglasJuego": "Reglas del juego",
+  "filaAsistencia": "Roster disponible",
+  "filaOrdenAlBat": "Orden al bat",
+  "botonGuardarJuego": "Guardar juego",
+  "errorRivalVacio": "Escribe el nombre del rival.",
+  "errorRivalLargo": "El nombre puede tener hasta 80 caracteres.",
+  "errorEntradas": "Las entradas deben ser de 1 a 20.",
+  "errorBateadores": "Los bateadores deben ser de 1 a 30.",
+  "errorGuardarJuego": "No pudimos guardar el juego. Intenta de nuevo.",
+
+  "asistenciaResumen": "{presentes} de {total} presentes",
+  "@asistenciaResumen": {
+    "placeholders": {
+      "presentes": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "asistenciaSinJugadores": "Sin jugadores en el equipo",
+  "ordenResumen": "{cantidad, plural, =0{Sin orden al bat} =1{1 bateador} other{{cantidad} bateadores}}",
+  "@ordenResumen": {
+    "placeholders": {
+      "cantidad": { "type": "int" }
+    }
+  },
+
+  "tituloAsistencia": "Roster disponible",
+  "subtituloAsistencia": "Marca quiénes juegan",
+  "asistenciaVacio": "Todavía no hay jugadores. Agrégalos en la pestaña Equipo.",
+  "botonMarcarTodos": "Marcar a todos",
+  "botonQuitarTodos": "Quitar a todos",
+
+  "tituloOrdenAlBat": "Orden al bat",
+  "subtituloOrdenAlBat": "Arrastra para cambiar el orden",
+  "ordenSeccionEnOrden": "En el orden",
+  "ordenSeccionDisponibles": "Disponibles",
+  "ordenVacio": "Aún no hay bateadores en el orden.",
+  "ordenSinDisponibles": "No hay más jugadores presentes para agregar.",
+  "ordenSinPresentes": "Primero marca quiénes juegan en el roster disponible.",
+  "ordenLleno": "El orden ya tiene el máximo de {maximo} bateadores.",
+  "@ordenLleno": {
+    "placeholders": {
+      "maximo": { "type": "int" }
+    }
+  },
+  "botonAgregarATodos": "Agregar a todos",
+  "botonVaciarOrden": "Vaciar orden",
+  "accionQuitarDelOrden": "Quitar del orden",
+  "accionAgregarAlOrden": "Agregar al orden",
+  "accionArrastrar": "Arrastrar para reordenar",
+  "ordenPosicionBateador": "{numero}.º en el orden",
+  "@ordenPosicionBateador": {
+    "placeholders": {
+      "numero": { "type": "int" }
+    }
+  },
+
+  "botonEditarJuego": "Editar juego",
+  "botonCancelarJuego": "Cancelar juego",
+  "botonMantenerJuego": "Mantener juego",
+  "botonConfirmarCancelarJuego": "Sí, cancelar juego",
+  "confirmarCancelarJuegoTitulo": "¿Cancelar el juego contra {rival}?",
+  "@confirmarCancelarJuegoTitulo": {
+    "placeholders": {
+      "rival": { "type": "String" }
+    }
+  },
+  "confirmarCancelarJuegoMensaje": "Quedará en tu lista como cancelado y ya no se podrá reactivar.",
+  "errorCancelarJuego": "No pudimos cancelar el juego. Intenta de nuevo.",
+  "errorJuegoNoEncontradoTitulo": "No encontramos el juego",
+  "errorJuegoNoEncontrado": "Puede que ya no exista.",
+  "detalleJuegoPendiente": "La captura en vivo y el resumen de este juego llegan en la siguiente fase.",
+
   "errorAbrirDatosTitulo": "No pudimos abrir tus datos",
   "errorAbrirDatosMensaje": "Cierra y vuelve a abrir la app. Tus datos siguen guardados en este teléfono.",
   "botonReintentar": "Reintentar",

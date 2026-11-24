@@ -6,6 +6,7 @@ import 'package:lineupiq/core/data/repositorio_evento_drift.dart';
 import 'package:lineupiq/core/data/repositorio_jugador_drift.dart';
 import 'package:lineupiq/core/data/repositorio_juego_drift.dart';
 import 'package:lineupiq/core/data/repositorio_preferencia_drift.dart';
+import 'package:lineupiq/core/data/repositorio_temporada_drift.dart';
 import 'package:lineupiq/core/domain/entidades.dart';
 import 'package:lineupiq/core/domain/enums.dart';
 import 'package:lineupiq/core/errors/falla.dart';
@@ -17,6 +18,7 @@ void main() {
   late RepositorioJuegoDrift juegos;
   late RepositorioEventoDrift eventos;
   late RepositorioPreferenciaDrift preferencias;
+  late RepositorioTemporadaDrift temporadas;
   late int contador;
   late DateTime reloj;
 
@@ -31,6 +33,7 @@ void main() {
     juegos = RepositorioJuegoDrift(db, nuevoId, ahora);
     eventos = RepositorioEventoDrift(db, nuevoId, ahora);
     preferencias = RepositorioPreferenciaDrift(db, ahora);
+    temporadas = RepositorioTemporadaDrift(db, nuevoId, ahora);
   });
 
   tearDown(() => db.close());
@@ -357,6 +360,192 @@ void main() {
             entradasProgramadas: 0,
           ),
         ),
+        throwsA(isA<FallaValidacion>()),
+      );
+    });
+  });
+
+  group('programar un juego', () {
+    Future<(Equipo, Jugador, Jugador)> equipoConDosJugadores() async {
+      final Equipo e = await crearEquipo();
+      final Jugador a = await jugadores.crear(
+        equipoId: e.id,
+        nombre: 'Ana',
+        posicion: Posicion.pitcher,
+      );
+      final Jugador b = await jugadores.crear(
+        equipoId: e.id,
+        nombre: 'Beto',
+        posicion: Posicion.catcher,
+      );
+      return (e, a, b);
+    }
+
+    NuevoJuego datos(String equipoId, {int bateadores = 9}) => NuevoJuego(
+      equipoId: equipoId,
+      categoria: CategoriaJuego.amistoso,
+      tipoJuego: TipoJuego.slowpitch,
+      rival: 'Rival Ejemplo',
+      fechaHora: DateTime.utc(2026, 6, 6, 18),
+      bateadoresEnOrden: bateadores,
+    );
+
+    test('crea el juego con su asistencia y su orden al bat', () async {
+      final (Equipo e, Jugador a, Jugador b) = await equipoConDosJugadores();
+
+      final Juego j = await juegos.programar(
+        datos(e.id),
+        asistencia: <String, bool>{a.id: true, b.id: false},
+        orden: <String>[a.id],
+      );
+
+      expect(j.estado, EstadoJuego.programado);
+      expect(await juegos.obtenerAsistencia(j.id), <String, bool>{
+        a.id: true,
+        b.id: false,
+      });
+      expect((await juegos.obtenerAlineacion(j.id))?.jugadorIds, <String>[
+        a.id,
+      ]);
+    });
+
+    test(
+      'un orden con alguien que no asiste se rechaza y no crea nada',
+      () async {
+        final (Equipo e, Jugador a, Jugador b) = await equipoConDosJugadores();
+
+        await expectLater(
+          juegos.programar(
+            datos(e.id),
+            asistencia: <String, bool>{a.id: true, b.id: false},
+            orden: <String>[a.id, b.id],
+          ),
+          throwsA(isA<FallaValidacion>()),
+        );
+        expect(await db.select(db.juegos).get(), isEmpty); // todo o nada
+      },
+    );
+
+    test(
+      'un orden más largo que el máximo deshace el juego completo',
+      () async {
+        final (Equipo e, Jugador a, Jugador b) = await equipoConDosJugadores();
+
+        await expectLater(
+          juegos.programar(
+            datos(e.id, bateadores: 1),
+            asistencia: <String, bool>{a.id: true, b.id: true},
+            orden: <String>[a.id, b.id],
+          ),
+          throwsA(isA<FallaValidacion>()),
+        );
+        expect(await db.select(db.juegos).get(), isEmpty);
+        expect(await db.select(db.asistencias).get(), isEmpty);
+      },
+    );
+
+    test('un jugador que no existe falla sin dejar datos a medias', () async {
+      final (Equipo e, Jugador a, _) = await equipoConDosJugadores();
+
+      await expectLater(
+        juegos.programar(
+          datos(e.id),
+          asistencia: <String, bool>{a.id: true, 'fantasma': true},
+          orden: <String>[a.id],
+        ),
+        throwsA(isA<FallaDatos>()),
+      );
+      expect(await db.select(db.juegos).get(), isEmpty);
+    });
+
+    test(
+      'reprogramar cambia los datos y reemplaza asistencia y orden',
+      () async {
+        final (Equipo e, Jugador a, Jugador b) = await equipoConDosJugadores();
+        final Juego j = await juegos.programar(
+          datos(e.id),
+          asistencia: <String, bool>{a.id: true, b.id: true},
+          orden: <String>[a.id, b.id],
+        );
+
+        await juegos.reprogramar(
+          Juego(
+            id: j.id,
+            equipoId: j.equipoId,
+            categoria: j.categoria,
+            tipoJuego: j.tipoJuego,
+            rival: 'Otro Rival',
+            fechaHora: j.fechaHora,
+            estado: j.estado,
+            somosLocales: j.somosLocales,
+            entradasProgramadas: j.entradasProgramadas,
+            bateadoresEnOrden: j.bateadoresEnOrden,
+          ),
+          asistencia: <String, bool>{a.id: false, b.id: true},
+          orden: <String>[b.id],
+        );
+
+        expect((await juegos.obtener(j.id)).rival, 'Otro Rival');
+        expect((await juegos.obtenerAlineacion(j.id))?.jugadorIds, <String>[
+          b.id,
+        ]);
+        expect((await juegos.obtenerAsistencia(j.id))[a.id], isFalse);
+      },
+    );
+
+    test(
+      'un juego que ya empezó no se reprograma ni cambia su plantilla',
+      () async {
+        final (Equipo e, Jugador a, _) = await equipoConDosJugadores();
+        final Juego j = await juegos.programar(
+          datos(e.id),
+          asistencia: <String, bool>{a.id: true},
+          orden: <String>[a.id],
+        );
+        final Juego enCurso = await juegos.cambiarEstado(
+          j.id,
+          EstadoJuego.enCurso,
+        );
+
+        await expectLater(
+          juegos.reprogramar(
+            enCurso,
+            asistencia: <String, bool>{a.id: false},
+            orden: const <String>[],
+          ),
+          throwsA(isA<FallaRegla>()),
+        );
+        expect((await juegos.obtenerAsistencia(j.id))[a.id], isTrue);
+        expect((await juegos.obtenerAlineacion(j.id))?.jugadorIds, <String>[
+          a.id,
+        ]);
+      },
+    );
+  });
+
+  group('temporada', () {
+    test('crea la temporada activa una sola vez', () async {
+      final Equipo e = await crearEquipo();
+
+      final Temporada primera = await temporadas.obtenerOCrearActiva(
+        e.id,
+        nombrePorDefecto: 'Temporada 2026',
+      );
+      final Temporada segunda = await temporadas.obtenerOCrearActiva(
+        e.id,
+        nombrePorDefecto: 'Otro nombre',
+      );
+
+      expect(primera.activa, isTrue);
+      expect(primera.nombre, 'Temporada 2026');
+      expect(segunda.id, primera.id);
+      expect(await db.select(db.temporadas).get(), hasLength(1));
+    });
+
+    test('rechaza un nombre vacío cuando hay que crearla', () async {
+      final Equipo e = await crearEquipo();
+      await expectLater(
+        temporadas.obtenerOCrearActiva(e.id, nombrePorDefecto: '  '),
         throwsA(isA<FallaValidacion>()),
       );
     });

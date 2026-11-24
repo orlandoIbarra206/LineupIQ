@@ -16,6 +16,19 @@ abstract final class Rutas {
   /// en `/equipo/jugador/:id`.
   static String jugadorEditar(String id) => '/equipo/jugador/$id/editar';
 
+  /// Alta de un juego (pantalla completa, sin barra inferior).
+  static const String juegoNuevo = '/juegos/nuevo';
+
+  /// Resumen de un juego. En juegos programados permite editarlo o cancelarlo.
+  static String juegoDetalle(String id) => '/juegos/$id';
+
+  static String juegoEditar(String id) => '/juegos/$id/editar';
+
+  /// Pantallas de apoyo del formulario de juego. Reciben su borrador por
+  /// `extra` y devuelven el resultado al cerrarse; no tienen enlace directo.
+  static const String asistencia = '/planificar/asistencia';
+  static const String ordenAlBat = '/planificar/orden';
+
   /// Catálogo del sistema de diseño. Solo existe en modo debug.
   static const String galeria = '/galeria';
 }

@@ -1,10 +1,11 @@
-import 'package:drift/native.dart';
+﻿import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lineupiq/app/lineup_app.dart';
 import 'package:lineupiq/app/proveedores.dart';
 import 'package:lineupiq/core/data/base_de_datos.dart';
+import 'package:lineupiq/core/data/repositorio_juego_drift.dart';
 import 'package:lineupiq/core/data/repositorio_jugador_drift.dart';
 import 'package:lineupiq/core/domain/entidades.dart';
 import 'package:lineupiq/core/domain/enums.dart';
@@ -66,6 +67,59 @@ void testApp(String descripcion, Future<void> Function(WidgetTester) cuerpo) {
     await tester.runAsync(() async => _db?.close());
     _db = null;
   });
+}
+
+/// Desplaza la lista principal hasta que [finder] sea visible y lo toca.
+Future<void> tocarConScroll(WidgetTester tester, Finder finder) async {
+  await tester.scrollUntilVisible(
+    finder,
+    200,
+    scrollable: find.byType(Scrollable).first,
+  );
+  // Que quede entero a la vista: tocar su centro cuando solo asoma una parte
+  // puede caer fuera de la lista (por ejemplo, sobre el botón fijo de abajo).
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+}
+
+/// Agrega un juego programado directamente en la base (para preparar una
+/// prueba). Sin asistencia ni orden salvo que se indiquen.
+Future<Juego> sembrarJuego(
+  WidgetTester tester,
+  BaseDeDatos db, {
+  required String rival,
+  CategoriaJuego categoria = CategoriaJuego.temporada,
+  DateTime? fechaHora,
+  Map<String, bool> asistencia = const <String, bool>{},
+  List<String> orden = const <String>[],
+  EstadoJuego estado = EstadoJuego.programado,
+}) async {
+  final Juego? juego = await tester.runAsync(() async {
+    final EquipoFila equipo = await db.select(db.equipos).getSingle();
+    int contador = 0;
+    final RepositorioJuegoDrift repo = RepositorioJuegoDrift(
+      db,
+      () => 'juego-${rival.hashCode}-${contador++}',
+      DateTime.now,
+    );
+    Juego creado = await repo.programar(
+      NuevoJuego(
+        equipoId: equipo.id,
+        categoria: categoria,
+        tipoJuego: TipoJuego.slowpitch,
+        rival: rival,
+        fechaHora: fechaHora ?? DateTime.utc(2026, 6, 6, 18),
+      ),
+      asistencia: asistencia,
+      orden: orden,
+    );
+    if (estado != EstadoJuego.programado) {
+      creado = await repo.cambiarEstado(creado.id, estado);
+    }
+    return creado;
+  });
+  return juego!;
 }
 
 /// Agrega un jugador directamente en la base (para preparar una prueba).
