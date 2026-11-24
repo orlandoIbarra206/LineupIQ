@@ -562,6 +562,44 @@
     }
   },
 
+  "botonCompartirBoxScore": "Compartir box score",
+  "exportarTitulo": "Compartir box score",
+  "exportarSubtitulo": "Elige el formato y mándalo por WhatsApp, correo o donde quieras.",
+  "exportarFormatoSemantica": "Formato del archivo",
+  "exportarFormatoImagen": "Imagen",
+  "exportarFormatoPdf": "PDF",
+  "exportarNotaImagen": "Una imagen lista para mandar por WhatsApp.",
+  "exportarNotaPdf": "Una hoja tamaño carta para guardar o imprimir.",
+  "botonCompartir": "Compartir",
+  "exportarPreparando": "Preparando…",
+  "errorExportarGenerar": "No pudimos preparar el archivo. Intenta de nuevo.",
+  "errorExportarCompartir": "No pudimos abrir el menú de compartir. Intenta de nuevo.",
+  "exportarVistaPreviaSemantica": "Vista previa del box score. {titulo}. {resultado}",
+  "@exportarVistaPreviaSemantica": {
+    "placeholders": {
+      "titulo": { "type": "String" },
+      "resultado": { "type": "String" }
+    }
+  },
+  "exportarNoDisponibleTitulo": "Este juego todavía no termina",
+  "exportarNoDisponibleMensaje": "El box score se comparte cuando el juego está finalizado.",
+  "exportarPie": "Hecho con LineupIQ",
+  "exportarMarca": "LineupIQ",
+  "statsExportarFila": "Exportar box score",
+  "statsExportarSubtitulo": "Último juego: vs {rival}",
+  "@statsExportarSubtitulo": {
+    "placeholders": {
+      "rival": { "type": "String" }
+    }
+  },
+  "exportarTextoCompartido": "{titulo}\n{detalle}",
+  "@exportarTextoCompartido": {
+    "placeholders": {
+      "titulo": { "type": "String" },
+      "detalle": { "type": "String" }
+    }
+  },
+
   "errorAbrirDatosTitulo": "No pudimos abrir tus datos",
   "errorAbrirDatosMensaje": "Cierra y vuelve a abrir la app. Tus datos siguen guardados en este teléfono.",
   "botonReintentar": "Reintentar",

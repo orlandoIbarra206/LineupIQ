@@ -35,6 +35,10 @@ abstract final class Rutas {
   static const String asistencia = '/planificar/asistencia';
   static const String ordenAlBat = '/planificar/orden';
 
+  /// Compartir el box score de un juego terminado como imagen o PDF (pantalla
+  /// completa, sin barra inferior).
+  static String exportar(String juegoId) => '/stats/exportar/$juegoId';
+
   /// Catálogo del sistema de diseño. Solo existe en modo debug.
   static const String galeria = '/galeria';
 }

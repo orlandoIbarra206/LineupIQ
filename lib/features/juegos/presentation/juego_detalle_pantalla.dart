@@ -243,7 +243,22 @@ class _Detalle extends ConsumerWidget {
                     ],
                   ),
                 ),
-                if (enCurso)
+                if (finalizado)
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      tokens.space.s20,
+                      tokens.space.s8,
+                      tokens.space.s20,
+                      tokens.space.s16,
+                    ),
+                    child: LiqButton.primary(
+                      key: const ValueKey<String>('exportar-box-score'),
+                      label: l10n.botonCompartirBoxScore,
+                      icon: Icons.ios_share,
+                      onPressed: () => context.push(Rutas.exportar(juego.id)),
+                    ),
+                  )
+                else if (enCurso)
                   Padding(
                     padding: EdgeInsets.fromLTRB(
                       tokens.space.s20,

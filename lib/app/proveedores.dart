@@ -9,8 +9,10 @@ import '../core/data/repositorio_juego_drift.dart';
 import '../core/data/repositorio_jugador_drift.dart';
 import '../core/data/repositorio_preferencia_drift.dart';
 import '../core/data/repositorio_temporada_drift.dart';
+import '../core/data/servicio_compartir_share_plus.dart';
 import '../core/domain/entidades.dart';
 import '../core/domain/repositorios.dart';
+import '../core/domain/servicios.dart';
 
 /// Proveedores raíz: la base de datos y los repositorios.
 ///
@@ -75,6 +77,11 @@ final preferenciaRepositorioProvider = Provider<PreferenciaRepositorio>(
     ref.watch(baseDeDatosProvider),
     ref.watch(relojProvider),
   ),
+);
+
+/// El menú de compartir del sistema. Las pruebas lo sustituyen por uno falso.
+final servicioCompartirProvider = Provider<ServicioCompartir>(
+  (Ref ref) => const ServicioCompartirSharePlus(),
 );
 
 /// El equipo activo, o `null` si todavía no se creó ninguno.

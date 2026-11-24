@@ -1,6 +1,7 @@
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lineupiq/app/lineup_app.dart';
 import 'package:lineupiq/app/proveedores.dart';
@@ -31,6 +32,7 @@ Future<BaseDeDatos> abrirApp(
   WidgetTester tester, {
   bool conEquipo = false,
   Size tamano = const Size(390, 844),
+  List<Override> overrides = const <Override>[],
 }) async {
   tester.view.physicalSize = tamano;
   tester.view.devicePixelRatio = 1;
@@ -52,7 +54,7 @@ Future<BaseDeDatos> abrirApp(
 
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [baseDeDatosProvider.overrideWithValue(db)],
+      overrides: [baseDeDatosProvider.overrideWithValue(db), ...overrides],
       child: const LineupIqApp(),
     ),
   );

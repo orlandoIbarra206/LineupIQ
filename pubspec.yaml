@@ -17,6 +17,8 @@ dependencies:
   flutter_riverpod: ^3.5.0
   go_router: ^18.1.4
   intl: ^0.20.3
+  pdf: ^3.13.1
+  share_plus: ^13.3.1
   uuid: ^4.6.0
 
 dev_dependencies:
@@ -43,3 +45,10 @@ flutter:
     - family: Manrope
       fonts:
         - asset: assets/fonts/Manrope-Variable.ttf
+
+  # Roboto estatica (Apache 2.0, ver assets/fonts/pdf/LICENSE-*.txt) solo para
+  # el PDF del box score: el paquete pdf no sabe elegir el peso de una fuente
+  # variable (Manrope se veria extra fina y Fraunces extra negra).
+  assets:
+    - assets/fonts/pdf/Roboto-Regular.ttf
+    - assets/fonts/pdf/Roboto-Bold.ttf

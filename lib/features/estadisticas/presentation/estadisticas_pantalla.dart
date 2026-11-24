@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../app/rutas.dart';
+import '../../../core/domain/entidades.dart';
 import '../../../core/domain/enums.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../design_system/design_system.dart';
 import '../domain/estadisticas_resumen.dart';
 import '../domain/filtro_estadisticas.dart';
 import '../domain/formato_estadistico.dart';
+import '../domain/juego_con_turnos.dart';
 import '../domain/vista_estadisticas.dart';
 import 'estadisticas_providers.dart';
 import 'etiquetas_estadisticas.dart';
@@ -59,6 +63,11 @@ class _Contenido extends ConsumerWidget {
     final LiqTokens tokens = context.liq;
     final AppLocalizations l10n = context.l10n;
     final FiltroStatsNotifier filtro = ref.read(filtroStatsProvider.notifier);
+    final JuegoConTurnos? ultimoTerminado = ref
+        .watch(juegosConTurnosProvider)
+        .value
+        ?.where((JuegoConTurnos j) => j.finalizado)
+        .lastOrNull;
 
     // Sin ningún turno en toda la app no hay nada que filtrar: se explica cómo
     // llegar a las estadísticas en vez de ofrecer controles vacíos.
@@ -129,7 +138,57 @@ class _Contenido extends ConsumerWidget {
           SizedBox(height: tokens.space.s20),
           _AvgPorSemana(vista: vista),
         ],
+        // El último juego terminado, sin importar el filtro: compartir un
+        // box score no depende de qué estadísticas se estén viendo.
+        if (ultimoTerminado != null) ...<Widget>[
+          SizedBox(height: tokens.space.s20),
+          _FilaExportar(juego: ultimoTerminado.juego),
+        ],
       ],
+    );
+  }
+}
+
+/// "Exportar box score →": lleva a compartir el box score del último juego
+/// terminado.
+class _FilaExportar extends StatelessWidget {
+  const _FilaExportar({required this.juego});
+
+  final Juego juego;
+
+  @override
+  Widget build(BuildContext context) {
+    final LiqTokens tokens = context.liq;
+    final AppLocalizations l10n = context.l10n;
+    final String subtitulo = l10n.statsExportarSubtitulo(juego.rival);
+
+    return LiqCard(
+      key: const ValueKey<String>('stats-exportar'),
+      onTap: () => context.push(Rutas.exportar(juego.id)),
+      semanticLabel: '${l10n.statsExportarFila}. $subtitulo',
+      child: ExcludeSemantics(
+        child: Row(
+          children: <Widget>[
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(l10n.statsExportarFila, style: tokens.text.bodyStrong),
+                  SizedBox(height: tokens.space.s4),
+                  Text(
+                    subtitulo,
+                    style: tokens.text.bodySmall,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(width: tokens.space.s12),
+            Icon(Icons.chevron_right, color: tokens.colors.textMuted),
+          ],
+        ),
+      ),
     );
   }
 }
