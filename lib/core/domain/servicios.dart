@@ -14,6 +14,17 @@ enum ResultadoCompartir {
   desconocido,
 }
 
+/// Convierte una contraseña en una clave de 32 bytes con una función lenta
+/// (PBKDF2). Es una interfaz porque el cálculo es pesado: la app lo corre en un
+/// hilo aparte y las pruebas, con pocas iteraciones, en el mismo.
+abstract interface class DerivadorDeClave {
+  Future<List<int>> derivar({
+    required String contrasena,
+    required List<int> sal,
+    required int iteraciones,
+  });
+}
+
 /// Contratos de servicios del dispositivo. Como los repositorios, la interfaz
 /// vive en el dominio y la implementación en `core/data`.
 abstract interface class ServicioCompartir {

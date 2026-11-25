@@ -3,9 +3,16 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/domain/acceso.dart';
 import '../design_system/gallery/component_gallery.dart';
+import '../features/ajustes/presentation/ajustes_pantalla.dart';
+import '../features/ajustes/presentation/equipo_ajustes_pantalla.dart';
+import '../features/ajustes/presentation/seguridad_pantalla.dart';
+import '../features/auth/presentation/bloqueo_pantalla.dart';
+import '../features/auth/presentation/codigo_recuperacion_pantalla.dart';
+import '../features/auth/presentation/crear_cuenta_pantalla.dart';
+import '../features/auth/presentation/recuperar_pantalla.dart';
 import '../features/captura/presentation/captura_pantalla.dart';
-import '../features/equipo/presentation/bienvenida_pantalla.dart';
 import '../features/equipo/presentation/equipo_pantalla.dart';
 import '../features/equipo/presentation/jugador_formulario_pantalla.dart';
 import '../features/equipo/presentation/jugador_perfil_pantalla.dart';
@@ -24,25 +31,66 @@ import 'pantallas_de_sistema.dart';
 import 'proveedores.dart';
 import 'rutas.dart';
 
-/// Decide a dónde ir según el estado de los datos:
+/// Las pantallas por las que se pasa antes de usar la app. Al desviar a la
+/// persona hacia una de ellas no se recuerda dónde estaba.
+bool _esPantallaDeAcceso(String ruta) =>
+    ruta == Rutas.cargando ||
+    ruta == Rutas.error ||
+    ruta == Rutas.bienvenida ||
+    ruta == Rutas.bloqueo ||
+    ruta == Rutas.recuperar ||
+    ruta == Rutas.codigo;
+
+/// Decide a dónde ir según el estado de los datos y de la cuenta:
 ///
 /// - abriendo la base de datos → pantalla de carga;
 /// - la base falló → pantalla de error con reintento;
-/// - sin equipo creado → primer uso;
-/// - con equipo → las pestañas. Al terminar el primer uso se aterriza en
-///   Equipo, que guía a agregar jugadores; en cualquier otro caso, en Inicio.
-String? redirigir(AsyncValue<Object?> equipo, String ruta) {
+/// - sin cuenta → crear la cuenta (y el equipo si tampoco hay);
+/// - cuenta bloqueada → pedir la contraseña (o recuperar la cuenta con el
+///   código); al abrirla se vuelve a [retorno], la pantalla donde se estaba;
+/// - sesión abierta con un código de recuperación por mostrar → mostrarlo, y
+///   no se sale de ahí hasta que se confirme que se guardó;
+/// - sesión abierta y sin equipo → crear el equipo;
+/// - sesión abierta y con equipo → las pestañas. Al terminar el primer uso se
+///   aterriza en Equipo, que guía a agregar jugadores.
+String? redirigir(
+  AsyncValue<Object?> equipo,
+  AsyncValue<EstadoAcceso> acceso,
+  String ruta, {
+  bool codigoPendiente = false,
+  String? retorno,
+}) {
   if (kDebugMode && ruta == Rutas.galeria) return null;
 
-  if (!equipo.hasValue) {
-    final String destino = equipo.hasError ? Rutas.error : Rutas.cargando;
+  if (!equipo.hasValue || !acceso.hasValue) {
+    final String destino = equipo.hasError || acceso.hasError
+        ? Rutas.error
+        : Rutas.cargando;
     return ruta == destino ? null : destino;
   }
+
+  final EstadoAcceso estado = acceso.requireValue;
+  if (estado is SinCuenta) {
+    return ruta == Rutas.bienvenida ? null : Rutas.bienvenida;
+  }
+  if (estado is Bloqueada) {
+    return ruta == Rutas.bloqueo || ruta == Rutas.recuperar
+        ? null
+        : Rutas.bloqueo;
+  }
+  // Desde aquí la sesión está abierta.
+  if (codigoPendiente) return ruta == Rutas.codigo ? null : Rutas.codigo;
   if (equipo.value == null) {
     return ruta == Rutas.bienvenida ? null : Rutas.bienvenida;
   }
   if (ruta == Rutas.bienvenida) return Rutas.equipo;
-  if (ruta == Rutas.cargando || ruta == Rutas.error) return Rutas.inicio;
+  if (ruta == Rutas.codigo) return retorno ?? Rutas.equipo;
+  if (ruta == Rutas.bloqueo || ruta == Rutas.recuperar) {
+    return retorno ?? Rutas.inicio;
+  }
+  if (ruta == Rutas.cargando || ruta == Rutas.error) {
+    return retorno ?? Rutas.inicio;
+  }
   return null;
 }
 
@@ -50,6 +98,13 @@ final enrutadorProvider = Provider<GoRouter>((Ref ref) {
   final ValueNotifier<int> cambios = ValueNotifier<int>(0);
   ref.onDispose(cambios.dispose);
   ref.listen(equipoActivoProvider, (_, _) => cambios.value++);
+  ref.listen(accesoProvider, (_, _) => cambios.value++);
+  ref.listen(codigoPendienteProvider, (_, _) => cambios.value++);
+
+  // Dónde estaba la persona cuando la app se bloqueó (o apareció el código de
+  // recuperación), para devolverla ahí al terminar.
+  String? ubicacionPrevia;
+  GoRouter? actual;
 
   // Las pantallas de formulario se abren sobre las pestañas, sin barra inferior.
   final GlobalKey<NavigatorState> raiz = GlobalKey<NavigatorState>(
@@ -60,8 +115,28 @@ final enrutadorProvider = Provider<GoRouter>((Ref ref) {
     navigatorKey: raiz,
     initialLocation: Rutas.inicio,
     refreshListenable: cambios,
-    redirect: (BuildContext context, GoRouterState state) =>
-        redirigir(ref.read(equipoActivoProvider), state.matchedLocation),
+    redirect: (BuildContext context, GoRouterState state) {
+      final String? destino = redirigir(
+        ref.read(equipoActivoProvider),
+        ref.read(accesoProvider),
+        state.matchedLocation,
+        codigoPendiente: ref.read(codigoPendienteProvider) != null,
+        retorno: ubicacionPrevia,
+      );
+      if (destino == Rutas.bloqueo || destino == Rutas.codigo) {
+        // Cuando el aviso viene de un cambio de la cuenta (no de una
+        // navegación), `state` solo trae la pestaña de base y no las pantallas
+        // abiertas encima (Ajustes, la captura): la ubicación de verdad es la
+        // última de la pila.
+        final List<RouteMatchBase>? pila =
+            actual?.routerDelegate.currentConfiguration.matches;
+        final String donde = pila != null && pila.isNotEmpty
+            ? pila.last.matchedLocation
+            : state.uri.toString();
+        if (!_esPantallaDeAcceso(donde)) ubicacionPrevia = donde;
+      }
+      return destino;
+    },
     routes: <RouteBase>[
       GoRoute(
         path: Rutas.cargando,
@@ -70,7 +145,30 @@ final enrutadorProvider = Provider<GoRouter>((Ref ref) {
       GoRoute(path: Rutas.error, builder: (_, _) => const ErrorDatosPantalla()),
       GoRoute(
         path: Rutas.bienvenida,
-        builder: (_, _) => const BienvenidaPantalla(),
+        builder: (_, _) => const CrearCuentaPantalla(),
+      ),
+      GoRoute(path: Rutas.bloqueo, builder: (_, _) => const BloqueoPantalla()),
+      GoRoute(
+        path: Rutas.recuperar,
+        builder: (_, _) => const RecuperarPantalla(),
+      ),
+      GoRoute(
+        path: Rutas.codigo,
+        builder: (_, _) => const CodigoRecuperacionPantalla(),
+      ),
+      GoRoute(
+        path: Rutas.ajustes,
+        builder: (_, _) => const AjustesPantalla(),
+        routes: <RouteBase>[
+          GoRoute(
+            path: 'equipo',
+            builder: (_, _) => const EquipoAjustesPantalla(),
+          ),
+          GoRoute(
+            path: 'seguridad',
+            builder: (_, _) => const SeguridadPantalla(),
+          ),
+        ],
       ),
       if (kDebugMode)
         GoRoute(
@@ -205,6 +303,7 @@ final enrutadorProvider = Provider<GoRouter>((Ref ref) {
       ),
     ],
   );
+  actual = router;
   ref.onDispose(router.dispose);
   return router;
 });

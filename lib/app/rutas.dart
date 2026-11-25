@@ -2,7 +2,21 @@
 abstract final class Rutas {
   static const String cargando = '/cargando';
   static const String error = '/error';
+
+  /// Primer uso: crear la cuenta y el equipo. También la ve quien ya tenía
+  /// equipo de una versión sin cuenta (solo crea la cuenta) o quien tiene cuenta
+  /// y todavía no equipo (solo crea el equipo).
   static const String bienvenida = '/bienvenida';
+
+  /// La app está bloqueada: pide la contraseña.
+  static const String bloqueo = '/bloqueo';
+
+  /// Elegir una contraseña nueva con el código de recuperación (para quien la
+  /// olvidó). Se llega desde el bloqueo.
+  static const String recuperar = '/recuperar';
+
+  /// Muestra el código de recuperación recién generado, una sola vez.
+  static const String codigo = '/codigo';
   static const String inicio = '/inicio';
   static const String juegos = '/juegos';
   static const String equipo = '/equipo';
@@ -38,6 +52,16 @@ abstract final class Rutas {
   /// Compartir el box score de un juego terminado como imagen o PDF (pantalla
   /// completa, sin barra inferior).
   static String exportar(String juegoId) => '/stats/exportar/$juegoId';
+
+  /// Ajustes: sesión, equipo y preferencias (pantalla completa, sin barra
+  /// inferior). Se abre desde Inicio.
+  static const String ajustes = '/ajustes';
+
+  /// Nombre y modalidad del equipo.
+  static const String ajustesEquipo = '/ajustes/equipo';
+
+  /// Cambiar la contraseña y generar otro código de recuperación.
+  static const String ajustesSeguridad = '/ajustes/seguridad';
 
   /// Catálogo del sistema de diseño. Solo existe en modo debug.
   static const String galeria = '/galeria';

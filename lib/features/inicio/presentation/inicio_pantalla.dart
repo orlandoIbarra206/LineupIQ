@@ -54,6 +54,17 @@ class InicioPantalla extends ConsumerWidget {
 
     return LiqPagina(
       titulo: saludo,
+      accion: LiqPressable(
+        key: const ValueKey<String>('abrir-ajustes'),
+        semanticLabel: l10n.ajustesAbrir,
+        onPressed: () => context.push(Rutas.ajustes),
+        borderRadius: tokens.radius.all(tokens.radius.pill),
+        child: Icon(
+          Icons.settings_outlined,
+          size: 24,
+          color: tokens.colors.textPrimary,
+        ),
+      ),
       child: ListView(
         padding: EdgeInsets.only(bottom: tokens.space.s24),
         children: <Widget>[

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,9 +8,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lineupiq/app/lineup_app.dart';
 import 'package:lineupiq/app/proveedores.dart';
 import 'package:lineupiq/core/data/base_de_datos.dart';
+import 'package:lineupiq/core/data/derivador_pbkdf2.dart';
+import 'package:lineupiq/core/data/repositorio_autenticacion_local.dart';
 import 'package:lineupiq/core/data/repositorio_evento_drift.dart';
 import 'package:lineupiq/core/data/repositorio_juego_drift.dart';
 import 'package:lineupiq/core/data/repositorio_jugador_drift.dart';
+import 'package:lineupiq/core/data/repositorio_preferencia_drift.dart';
 import 'package:lineupiq/core/domain/entidades.dart';
 import 'package:lineupiq/core/domain/enums.dart';
 import 'package:lineupiq/features/captura/domain/jugada.dart';
@@ -27,10 +32,46 @@ Future<void> esperarDatos(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// La cuenta con la que arranca la app en una prueba.
+enum AccesoInicial {
+  /// Instalación nueva: no hay cuenta (la app abre en "Crea tu cuenta").
+  sinCuenta,
+
+  /// Hay cuenta pero la app está bloqueada, como al abrirla de cero.
+  bloqueada,
+
+  /// Hay cuenta y la sesión ya está abierta (como en cualquier uso normal
+  /// después de entrar). Es lo normal en las pruebas de las demás pantallas.
+  abierta,
+}
+
+/// Datos de la cuenta que `abrirApp` crea (salvo `AccesoInicial.sinCuenta`).
+const String usuarioDePrueba = 'Entrenador Ejemplo';
+const String contrasenaDePrueba = 'clave-de-prueba';
+
+/// Iteraciones del hash en las pruebas: las justas para que sea el mismo
+/// algoritmo y no se note el tiempo (la app real usa 150 000).
+const int iteracionesDePrueba = 2;
+
+/// El código de recuperación (ya formateado) de la cuenta que creó `abrirApp`.
+String codigoDeRecuperacionDePrueba = '';
+
+RepositorioAutenticacionLocal? _auth;
+
+/// El repositorio de acceso de la prueba en curso, para mirarlo o llamarlo
+/// directamente.
+RepositorioAutenticacionLocal get autenticacionDePrueba => _auth!;
+
 /// Abre la app con una base en memoria, en un teléfono de 390×844.
+///
+/// [acceso] dice si hay cuenta y si está abierta (por omisión sí, como después
+/// de entrar). [reloj] sustituye al reloj de la app y de la cuenta, para probar
+/// el bloqueo automático y las esperas sin esperar de verdad.
 Future<BaseDeDatos> abrirApp(
   WidgetTester tester, {
   bool conEquipo = false,
+  AccesoInicial acceso = AccesoInicial.abierta,
+  Reloj? reloj,
   Size tamano = const Size(390, 844),
   List<Override> overrides = const <Override>[],
 }) async {
@@ -39,6 +80,27 @@ Future<BaseDeDatos> abrirApp(
   addTearDown(tester.view.reset);
 
   final BaseDeDatos db = _db = BaseDeDatos(NativeDatabase.memory());
+  final Reloj ahora = reloj ?? DateTime.now;
+
+  // La cuenta se crea con otra instancia del repositorio y se le pasa a la app
+  // ya armada: así la sesión abierta (que solo vive en memoria) llega abierta.
+  final RepositorioAutenticacionLocal auth = _auth =
+      RepositorioAutenticacionLocal(
+        RepositorioPreferenciaDrift(db, ahora),
+        const DerivadorPbkdf2Directo(),
+        ahora,
+        iteraciones: iteracionesDePrueba,
+        azar: Random(7),
+      );
+  if (acceso != AccesoInicial.sinCuenta) {
+    await tester.runAsync(() async {
+      codigoDeRecuperacionDePrueba = await auth.crearCuenta(
+        usuario: usuarioDePrueba,
+        contrasena: contrasenaDePrueba,
+      );
+      if (acceso == AccesoInicial.bloqueada) await auth.cerrarSesion();
+    });
+  }
 
   if (conEquipo) {
     final ProviderContainer previo = ProviderContainer(
@@ -54,7 +116,12 @@ Future<BaseDeDatos> abrirApp(
 
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [baseDeDatosProvider.overrideWithValue(db), ...overrides],
+      overrides: [
+        baseDeDatosProvider.overrideWithValue(db),
+        autenticacionRepositorioProvider.overrideWithValue(auth),
+        if (reloj != null) relojProvider.overrideWithValue(reloj),
+        ...overrides,
+      ],
       child: const LineupIqApp(),
     ),
   );

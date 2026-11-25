@@ -3,6 +3,8 @@ import 'package:uuid/uuid.dart';
 
 import '../core/data/abrir_base_de_datos.dart';
 import '../core/data/base_de_datos.dart';
+import '../core/data/derivador_pbkdf2.dart';
+import '../core/data/repositorio_autenticacion_local.dart';
 import '../core/data/repositorio_equipo_drift.dart';
 import '../core/data/repositorio_evento_drift.dart';
 import '../core/data/repositorio_juego_drift.dart';
@@ -10,6 +12,7 @@ import '../core/data/repositorio_jugador_drift.dart';
 import '../core/data/repositorio_preferencia_drift.dart';
 import '../core/data/repositorio_temporada_drift.dart';
 import '../core/data/servicio_compartir_share_plus.dart';
+import '../core/domain/acceso.dart';
 import '../core/domain/entidades.dart';
 import '../core/domain/repositorios.dart';
 import '../core/domain/servicios.dart';
@@ -79,6 +82,24 @@ final preferenciaRepositorioProvider = Provider<PreferenciaRepositorio>(
   ),
 );
 
+/// El cálculo lento del hash de la contraseña, en otro hilo. Las pruebas lo
+/// sustituyen por uno directo y con pocas iteraciones.
+final derivadorDeClaveProvider = Provider<DerivadorDeClave>(
+  (Ref ref) => const DerivadorPbkdf2EnHilo(),
+);
+
+/// La cuenta y su contraseña. Hoy es la cuenta local (vive en este teléfono);
+/// con cuentas en la nube se cambia solo esta línea.
+final autenticacionRepositorioProvider = Provider<AutenticacionRepositorio>(
+  (Ref ref) => RepositorioAutenticacionLocal(
+    ref.watch(preferenciaRepositorioProvider),
+    ref.watch(derivadorDeClaveProvider),
+    ref.watch(relojProvider),
+    iteracionesCodigo:
+        RepositorioAutenticacionLocal.iteracionesCodigoPorOmision,
+  ),
+);
+
 /// El menú de compartir del sistema. Las pruebas lo sustituyen por uno falso.
 final servicioCompartirProvider = Provider<ServicioCompartir>(
   (Ref ref) => const ServicioCompartirSharePlus(),
@@ -87,4 +108,26 @@ final servicioCompartirProvider = Provider<ServicioCompartir>(
 /// El equipo activo, o `null` si todavía no se creó ninguno.
 final equipoActivoProvider = StreamProvider<Equipo?>(
   (Ref ref) => ref.watch(equipoRepositorioProvider).observarActivo(),
+);
+
+/// Quién puede usar la app ahora: sin cuenta, con la cuenta bloqueada (hay que
+/// escribir la contraseña) o con la sesión abierta.
+final accesoProvider = StreamProvider<EstadoAcceso>(
+  (Ref ref) => ref.watch(autenticacionRepositorioProvider).observarAcceso(),
+);
+
+/// El código de recuperación recién generado, que hay que mostrar antes de
+/// seguir. Solo vive en memoria: en cuanto la persona confirma que lo guardó se
+/// descarta y no se puede volver a ver (en la base solo queda su hash).
+class CodigoPendiente extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  void mostrar(String codigo) => state = codigo;
+
+  void descartar() => state = null;
+}
+
+final codigoPendienteProvider = NotifierProvider<CodigoPendiente, String?>(
+  CodigoPendiente.new,
 );

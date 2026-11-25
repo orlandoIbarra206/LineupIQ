@@ -4,15 +4,28 @@ import '../tokens/liq_tokens.dart';
 
 /// Página de una pestaña: título de pantalla (h1) y contenido, dentro de las
 /// zonas seguras. El ancho del contenido se limita para pantallas grandes.
+///
+/// [accion] es un control opcional a la derecha del título (por ejemplo, el
+/// engrane de Ajustes en Inicio).
 class LiqPagina extends StatelessWidget {
-  const LiqPagina({super.key, required this.titulo, required this.child});
+  const LiqPagina({
+    super.key,
+    required this.titulo,
+    required this.child,
+    this.accion,
+  });
 
   final String titulo;
   final Widget child;
+  final Widget? accion;
 
   @override
   Widget build(BuildContext context) {
     final LiqTokens tokens = context.liq;
+    final Widget encabezado = Semantics(
+      header: true,
+      child: Text(titulo, style: tokens.text.h1),
+    );
 
     return SafeArea(
       bottom: false,
@@ -29,10 +42,16 @@ class LiqPagina extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Semantics(
-                  header: true,
-                  child: Text(titulo, style: tokens.text.h1),
-                ),
+                if (accion == null)
+                  encabezado
+                else
+                  Row(
+                    children: <Widget>[
+                      Expanded(child: encabezado),
+                      SizedBox(width: tokens.space.s8),
+                      accion!,
+                    ],
+                  ),
                 SizedBox(height: tokens.space.s16),
                 Expanded(child: child),
               ],

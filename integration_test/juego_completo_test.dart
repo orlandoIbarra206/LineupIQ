@@ -44,6 +44,17 @@ void main() {
     Future<void> tocarClave(String clave) =>
         tocar(find.byKey(ValueKey<String>(clave)));
 
+    /// El hash de la contraseña corre en otro hilo y tarda del orden de un
+    /// segundo: se espera (con un límite) a que aparezca lo que debe mostrar.
+    Future<void> esperarA(Finder finder, {int segundos = 20}) async {
+      for (int i = 0; i < segundos * 5; i++) {
+        if (finder.evaluate().isNotEmpty) return;
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+    }
+
     Future<void> anotar(String codigo) =>
         tocar(find.widgetWithText(LiqResultButton, codigo));
 
@@ -75,13 +86,39 @@ void main() {
     );
     await esperar();
 
-    paso('1 primer uso');
-    // 1. Primer uso: crear el equipo.
-    expect(find.text('Crea tu equipo'), findsOneWidget);
-    await tester.enterText(find.byType(TextField), 'Halcones de Ejemplo');
-    await tester.tap(find.text('Slowpitch'));
+    paso('1 primer uso: crear la cuenta y el equipo');
+    // 1. Primer uso, sin datos: crear la cuenta local y el equipo con solo
+    // nombre de usuario, contraseña y nombre del equipo, con el aviso de modo
+    // local a la vista. La contraseña se guarda con el hash real (150 000
+    // iteraciones, en otro hilo): aquí se mide cuánto tarda en el dispositivo.
+    expect(find.text('Crea tu cuenta y tu equipo'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('aviso-modo-local')),
+      findsOneWidget,
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('usuario-cuenta')),
+      'Entrenador Ejemplo',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('contrasena-cuenta')),
+      'clave-de-prueba-1',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('equipo-cuenta')),
+      'Halcones de Ejemplo',
+    );
     await tester.pumpAndSettle();
-    await tocar(find.text('Crear equipo'));
+    final Stopwatch crear = Stopwatch()..start();
+    await tocarClave('crear-cuenta');
+    // Antes de usar la app hay que confirmar que se guardó el código.
+    await esperarA(find.text('Guarda tu código de recuperación'));
+    debugPrint(
+      'PASO: crear cuenta (2 hashes) tardó ${crear.elapsedMilliseconds} ms',
+    );
+    expect(find.text('Guarda tu código de recuperación'), findsOneWidget);
+    await tocarClave('codigo-guardado');
+    await tocarClave('codigo-continuar');
     expect(find.text('Tu equipo no tiene jugadores'), findsOneWidget);
 
     paso('2 jugadores');
@@ -213,6 +250,48 @@ void main() {
     await irA('Inicio');
     expect(find.text('0-1'), findsOneWidget);
     expect(find.text('ÚLTIMO JUEGO'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // 8. Seguridad: al cerrar la sesión hace falta la contraseña. Una
+    // equivocada no entra y dice cuántos intentos quedan; la correcta abre la
+    // app otra vez, en la pantalla donde se estaba (Ajustes).
+    paso('8 cerrar sesión y volver a entrar');
+    await tocarClave('abrir-ajustes');
+    await tocarClave('cerrar-sesion');
+    await tocar(find.text('Sí, cerrar sesión'));
+    expect(find.text('Hola, Entrenador Ejemplo'), findsOneWidget);
+    expect(find.byType(LiqNavBar), findsNothing);
+
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('contrasena-bloqueo')),
+      'una-contrasena-equivocada',
+    );
+    await tester.pumpAndSettle();
+    final Stopwatch mala = Stopwatch()..start();
+    await tocarClave('entrar');
+    final Finder incorrecta = find.text(
+      'Contraseña incorrecta. Te quedan 4 intentos antes de tener que '
+      'esperar.',
+    );
+    await esperarA(incorrecta);
+    debugPrint(
+      'PASO: contraseña incorrecta tardó ${mala.elapsedMilliseconds} ms',
+    );
+    expect(incorrecta, findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('contrasena-bloqueo')),
+      'clave-de-prueba-1',
+    );
+    await tester.pumpAndSettle();
+    final Stopwatch buena = Stopwatch()..start();
+    await tocarClave('entrar');
+    await esperarA(find.text('Ajustes'));
+    debugPrint(
+      'PASO: contraseña correcta tardó ${buena.elapsedMilliseconds} ms',
+    );
+    expect(find.text('Hola, Entrenador Ejemplo'), findsNothing);
+    expect(find.text('Ajustes'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

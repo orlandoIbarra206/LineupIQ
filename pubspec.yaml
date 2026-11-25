@@ -8,6 +8,9 @@ environment:
   sdk: ^3.13.5
 
 dependencies:
+  # Oficial de Dart (BSD). Ya venia como dependencia transitiva; aqui se usa
+  # directo para el hash de la contrasena (HMAC-SHA-256 en core/data).
+  crypto: ^3.0.8
   drift: ^2.35.4
   drift_flutter: ^0.3.1
   flutter:

@@ -1,0 +1,760 @@
+import 'dart:async';
+import 'dart:math';
+
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lineupiq/core/data/base_de_datos.dart';
+import 'package:lineupiq/core/data/credencial.dart';
+import 'package:lineupiq/core/data/derivador_pbkdf2.dart';
+import 'package:lineupiq/core/data/repositorio_autenticacion_local.dart';
+import 'package:lineupiq/core/data/repositorio_equipo_drift.dart';
+import 'package:lineupiq/core/data/repositorio_preferencia_drift.dart';
+import 'package:lineupiq/core/domain/acceso.dart';
+import 'package:lineupiq/core/domain/enums.dart';
+import 'package:lineupiq/core/errors/falla.dart';
+
+const String usuario = 'Ana Pérez';
+const String clave = 'clave-secreta-1';
+
+void main() {
+  late BaseDeDatos db;
+  late RepositorioPreferenciaDrift preferencias;
+  late DateTime hora;
+  int aperturas = 0;
+
+  setUp(() {
+    db = BaseDeDatos(NativeDatabase.memory());
+    hora = DateTime.utc(2026, 6, 1, 12);
+    aperturas = 0;
+    preferencias = RepositorioPreferenciaDrift(db, () => hora);
+  });
+
+  tearDown(() => db.close());
+
+  /// Un repositorio sobre la misma base: otra instancia = otra "apertura" de la
+  /// app (la sesión abierta vive solo en memoria, así que arranca bloqueada).
+  /// Cada apertura tiene su propia semilla: como `Random.secure` en la app real,
+  /// dos aperturas no repiten sales ni códigos.
+  RepositorioAutenticacionLocal abrir({int iteraciones = 2, int? semilla}) =>
+      RepositorioAutenticacionLocal(
+        preferencias,
+        const DerivadorPbkdf2Directo(),
+        () => hora,
+        iteraciones: iteraciones,
+        azar: Random(semilla ?? ++aperturas),
+      );
+
+  Future<EstadoAcceso> estado(RepositorioAutenticacionLocal r) =>
+      r.observarAcceso().first;
+
+  /// Se equivoca [veces] seguidas con la contraseña.
+  Future<void> fallar(RepositorioAutenticacionLocal r, int veces) async {
+    for (int i = 0; i < veces; i++) {
+      await expectLater(
+        r.iniciarSesion('incorrecta-$i'),
+        throwsA(isA<FallaAcceso>()),
+      );
+    }
+  }
+
+  group('crear la cuenta', () {
+    test('sin cuenta el acceso es SinCuenta; crearla la abre', () async {
+      final RepositorioAutenticacionLocal auth = abrir();
+      expect(await estado(auth), const SinCuenta());
+
+      await auth.crearCuenta(usuario: '  $usuario ', contrasena: clave);
+
+      expect(
+        await estado(auth),
+        const Abierta(usuario: usuario),
+      ); // sin espacios
+    });
+
+    test(
+      'devuelve un código de recuperación con la forma XXXX-XXXX-XXXX-XXXX',
+      () async {
+        final String codigo = await abrir().crearCuenta(
+          usuario: usuario,
+          contrasena: clave,
+        );
+
+        expect(codigo, matches(RegExp(r'^[A-Z2-9]{4}(-[A-Z2-9]{4}){3}$')));
+        expect(CodigoRecuperacion.tieneForma(codigo), isTrue);
+        expect(codigo, isNot(matches(RegExp('[01IO]'))));
+      },
+    );
+
+    test('la contraseña y el código nunca quedan guardados en claro', () async {
+      final String codigo = await abrir().crearCuenta(
+        usuario: usuario,
+        contrasena: clave,
+      );
+
+      final List<PreferenciaFila> filas = await db
+          .select(db.preferencias)
+          .get();
+      final Map<String, String> guardado = <String, String>{
+        for (final PreferenciaFila f in filas) f.clave: f.valor,
+      };
+      expect(
+        guardado.keys,
+        containsAll(<String>[
+          clavePreferenciaUsuario,
+          clavePreferenciaContrasena,
+          clavePreferenciaRecuperacion,
+        ]),
+      );
+      for (final PreferenciaFila f in filas) {
+        expect(f.valor, isNot(contains(clave)), reason: f.clave);
+        expect(f.valor, isNot(contains(codigo)), reason: f.clave);
+        expect(
+          f.valor,
+          isNot(contains(CodigoRecuperacion.normalizar(codigo))),
+          reason: f.clave,
+        );
+      }
+      // Solo se guardan sus huellas, con sal e iteraciones.
+      for (final String k in <String>[
+        clavePreferenciaContrasena,
+        clavePreferenciaRecuperacion,
+      ]) {
+        expect(Credencial.decodificar(guardado[k]), isNotNull, reason: k);
+      }
+    });
+
+    test(
+      'la misma contraseña en dos cuentas da huellas distintas (sal)',
+      () async {
+        await abrir(semilla: 1)
+            .crearCuenta(usuario: usuario, contrasena: clave);
+        final String primera = (await preferencias.obtener(
+          clavePreferenciaContrasena,
+        ))!;
+
+        final BaseDeDatos otra = BaseDeDatos(NativeDatabase.memory());
+        addTearDown(otra.close);
+        await RepositorioAutenticacionLocal(
+          RepositorioPreferenciaDrift(otra, () => hora),
+          const DerivadorPbkdf2Directo(),
+          () => hora,
+          iteraciones: 2,
+          azar: Random(2),
+        ).crearCuenta(usuario: usuario, contrasena: clave);
+        final String segunda = (await RepositorioPreferenciaDrift(
+          otra,
+          () => hora,
+        ).obtener(clavePreferenciaContrasena))!;
+
+        expect(primera, isNot(segunda));
+      },
+    );
+
+    test('con Random.secure dos códigos seguidos no se repiten', () async {
+      final Set<String> codigos = <String>{};
+      for (int i = 0; i < 20; i++) {
+        final BaseDeDatos d = BaseDeDatos(NativeDatabase.memory());
+        addTearDown(d.close);
+        codigos.add(
+          await RepositorioAutenticacionLocal(
+            RepositorioPreferenciaDrift(d, () => hora),
+            const DerivadorPbkdf2Directo(),
+            () => hora,
+            iteraciones: 1,
+          ).crearCuenta(usuario: usuario, contrasena: clave),
+        );
+      }
+      expect(codigos, hasLength(20));
+    });
+
+    test(
+      'rechaza un usuario o una contraseña que no sirven, sin guardar nada',
+      () async {
+        final RepositorioAutenticacionLocal auth = abrir();
+
+        for (final String u in <String>['', '   ', 'x' * 41]) {
+          await expectLater(
+            auth.crearCuenta(usuario: u, contrasena: clave),
+            throwsA(
+              isA<FallaValidacion>().having(
+                (FallaValidacion f) => f.campo,
+                'campo',
+                'usuario',
+              ),
+            ),
+            reason: u,
+          );
+        }
+        for (final String c in <String>['', '12345', 'x' * 65]) {
+          await expectLater(
+            auth.crearCuenta(usuario: usuario, contrasena: c),
+            throwsA(
+              isA<FallaValidacion>().having(
+                (FallaValidacion f) => f.campo,
+                'campo',
+                'contrasena',
+              ),
+            ),
+            reason: c,
+          );
+        }
+        expect(await estado(auth), const SinCuenta());
+        expect(await db.select(db.preferencias).get(), isEmpty);
+      },
+    );
+
+    test('no se puede crear otra cuenta encima de la que ya hay', () async {
+      final RepositorioAutenticacionLocal auth = abrir();
+      await auth.crearCuenta(usuario: usuario, contrasena: clave);
+
+      await expectLater(
+        auth.crearCuenta(usuario: 'Otra Persona', contrasena: 'otra-clave'),
+        throwsA(isA<FallaRegla>()),
+      );
+      // Ni en esta instancia ni al reabrir la app.
+      expect(await estado(auth), const Abierta(usuario: usuario));
+      final RepositorioAutenticacionLocal reabierta = abrir();
+      await expectLater(
+        reabierta.crearCuenta(
+          usuario: 'Otra Persona',
+          contrasena: 'otra-clave',
+        ),
+        throwsA(isA<FallaRegla>()),
+      );
+      await reabierta.iniciarSesion(clave);
+      expect(await estado(reabierta), const Abierta(usuario: usuario));
+    });
+
+    test(
+      'una cuenta a medias (sin su huella) cuenta como que no hay cuenta',
+      () async {
+        await preferencias.guardar(clavePreferenciaUsuario, usuario);
+
+        expect(await estado(abrir()), const SinCuenta());
+      },
+    );
+  });
+
+  group('entrar', () {
+    late String codigo;
+
+    setUp(() async {
+      codigo = await abrir().crearCuenta(usuario: usuario, contrasena: clave);
+    });
+
+    test('al abrir la app de nuevo la cuenta está bloqueada', () async {
+      expect(await estado(abrir()), const Bloqueada(usuario: usuario));
+      expect(codigo, isNotEmpty);
+    });
+
+    test('la contraseña correcta abre la sesión', () async {
+      final RepositorioAutenticacionLocal auth = abrir();
+
+      await auth.iniciarSesion(clave);
+
+      expect(await estado(auth), const Abierta(usuario: usuario));
+    });
+
+    test(
+      'una contraseña incorrecta lanza FallaAcceso con los intentos que quedan',
+      () async {
+        final RepositorioAutenticacionLocal auth = abrir();
+
+        for (final int restantes in <int>[4, 3, 2, 1]) {
+          await expectLater(
+            auth.iniciarSesion('mala'),
+            throwsA(
+              isA<FallaAcceso>()
+                  .having(
+                    (FallaAcceso f) => f.intentosRestantes,
+                    'restantes',
+                    restantes,
+                  )
+                  .having((FallaAcceso f) => f.esperaHasta, 'espera', isNull),
+            ),
+          );
+        }
+        expect(
+          await estado(auth),
+          const Bloqueada(usuario: usuario, intentosFallidos: 4),
+        );
+      },
+    );
+
+    test(
+      'mayúsculas y espacios cuentan: no se "arregla" la contraseña',
+      () async {
+        final RepositorioAutenticacionLocal auth = abrir();
+
+        for (final String casi in <String>[
+          clave.toUpperCase(),
+          ' $clave',
+          '$clave ',
+          clave.substring(1),
+        ]) {
+          await expectLater(
+            auth.iniciarSesion(casi),
+            throwsA(isA<FallaAcceso>()),
+            reason: '"$casi"',
+          );
+        }
+      },
+    );
+
+    test('el quinto fallo seguido obliga a esperar 30 segundos', () async {
+      final RepositorioAutenticacionLocal auth = abrir();
+      await fallar(auth, 4);
+
+      await expectLater(
+        auth.iniciarSesion('mala'),
+        throwsA(
+          isA<FallaAcceso>()
+              .having((FallaAcceso f) => f.intentosRestantes, 'restantes', 0)
+              .having(
+                (FallaAcceso f) => f.esperaHasta,
+                'espera',
+                hora.add(const Duration(seconds: 30)),
+              ),
+        ),
+      );
+      expect(
+        await estado(auth),
+        Bloqueada(
+          usuario: usuario,
+          intentosFallidos: 5,
+          esperaHasta: hora.add(const Duration(seconds: 30)),
+        ),
+      );
+    });
+
+    test(
+      'durante la espera ni la contraseña correcta entra; pasada, sí',
+      () async {
+        final RepositorioAutenticacionLocal auth = abrir();
+        await fallar(auth, 5);
+
+        // Con la contraseña buena, pero antes de tiempo.
+        hora = hora.add(const Duration(seconds: 29));
+        await expectLater(
+          auth.iniciarSesion(clave),
+          throwsA(isA<FallaAcceso>()),
+        );
+        expect(await estado(auth), isA<Bloqueada>());
+
+        hora = hora.add(const Duration(seconds: 2)); // ya pasaron 31 s
+        await auth.iniciarSesion(clave);
+        expect(await estado(auth), const Abierta(usuario: usuario));
+      },
+    );
+
+    test(
+      'un intento durante la espera no la alarga ni cuenta como fallo',
+      () async {
+        final RepositorioAutenticacionLocal auth = abrir();
+        await fallar(auth, 5);
+        final DateTime fin = hora.add(const Duration(seconds: 30));
+
+        hora = hora.add(const Duration(seconds: 10));
+        for (int i = 0; i < 3; i++) {
+          await expectLater(
+            auth.iniciarSesion('mala'),
+            throwsA(isA<FallaAcceso>()),
+          );
+        }
+
+        expect(
+          await estado(auth),
+          Bloqueada(usuario: usuario, intentosFallidos: 5, esperaHasta: fin),
+        );
+      },
+    );
+
+    test(
+      'cada fallo después alarga la espera: 1 min, 5, 15 y 1 hora',
+      () async {
+        final RepositorioAutenticacionLocal auth = abrir();
+        await fallar(auth, 5);
+
+        for (final Duration espera in <Duration>[
+          const Duration(minutes: 1),
+          const Duration(minutes: 5),
+          const Duration(minutes: 15),
+          const Duration(hours: 1),
+          const Duration(hours: 1),
+        ]) {
+          hora = hora.add(
+            const Duration(hours: 2),
+          ); // la espera anterior ya pasó
+          await expectLater(
+            auth.iniciarSesion('mala'),
+            throwsA(
+              isA<FallaAcceso>().having(
+                (FallaAcceso f) => f.esperaHasta,
+                'espera',
+                hora.add(espera),
+              ),
+            ),
+          );
+        }
+      },
+    );
+
+    test(
+      'reiniciar la app no devuelve los intentos ni salta la espera',
+      () async {
+        final RepositorioAutenticacionLocal auth = abrir();
+        await fallar(auth, 3);
+
+        // "Cierra y abre la app": otra instancia sobre la misma base.
+        final RepositorioAutenticacionLocal reabierta = abrir();
+        expect(
+          await estado(reabierta),
+          const Bloqueada(usuario: usuario, intentosFallidos: 3),
+        );
+        await fallar(reabierta, 2); // 4.º y 5.º fallo seguidos
+
+        final RepositorioAutenticacionLocal otra = abrir();
+        final EstadoAcceso e = await estado(otra);
+        expect(e, isA<Bloqueada>());
+        expect(
+          (e as Bloqueada).esperaHasta,
+          hora.add(const Duration(seconds: 30)),
+        );
+        await expectLater(
+          otra.iniciarSesion(clave),
+          throwsA(isA<FallaAcceso>()),
+        );
+      },
+    );
+
+    test('un acierto reinicia la cuenta de fallos', () async {
+      final RepositorioAutenticacionLocal auth = abrir();
+      await fallar(auth, 4);
+      await auth.iniciarSesion(clave);
+      await auth.cerrarSesion();
+
+      expect(await estado(auth), const Bloqueada(usuario: usuario));
+      // Otra vez con 4 intentos libres: ninguno de estos hace esperar.
+      await fallar(auth, 4);
+      expect((await estado(auth) as Bloqueada).esperaHasta, isNull);
+      expect(await preferencias.obtener(clavePreferenciaEspera), isNull);
+    });
+
+    test('sin cuenta, entrar lanza FallaRegla', () async {
+      final BaseDeDatos vacia = BaseDeDatos(NativeDatabase.memory());
+      addTearDown(vacia.close);
+      final RepositorioAutenticacionLocal sin = RepositorioAutenticacionLocal(
+        RepositorioPreferenciaDrift(vacia, () => hora),
+        const DerivadorPbkdf2Directo(),
+        () => hora,
+        iteraciones: 2,
+      );
+
+      await expectLater(sin.iniciarSesion(clave), throwsA(isA<FallaRegla>()));
+    });
+
+    test(
+      'cerrar la sesión la bloquea pero no borra la cuenta ni el equipo',
+      () async {
+        final RepositorioEquipoDrift equipos = RepositorioEquipoDrift(
+          db,
+          () => 'equipo-1',
+          () => hora,
+        );
+        await equipos.crear(
+          nombre: 'Equipo Ejemplo',
+          tipoJuego: TipoJuego.slowpitch,
+        );
+        final RepositorioAutenticacionLocal auth = abrir();
+        await auth.iniciarSesion(clave);
+
+        await auth.cerrarSesion();
+
+        expect(await estado(auth), const Bloqueada(usuario: usuario));
+        expect(
+          (await equipos.observarActivo().first)?.nombre,
+          'Equipo Ejemplo',
+        );
+        await auth.iniciarSesion(clave);
+        expect(await estado(auth), const Abierta(usuario: usuario));
+        // Cerrar sin sesión abierta tampoco falla.
+        await auth.cerrarSesion();
+        await auth.cerrarSesion();
+      },
+    );
+
+    test('avisa de cada cambio de acceso', () async {
+      final RepositorioAutenticacionLocal auth = abrir();
+      final List<EstadoAcceso> vistos = <EstadoAcceso>[];
+      final StreamSubscription<EstadoAcceso> sub = auth.observarAcceso().listen(
+        vistos.add,
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+
+      await expectLater(
+        auth.iniciarSesion('mala'),
+        throwsA(isA<FallaAcceso>()),
+      );
+      await auth.iniciarSesion(clave);
+      await auth.cerrarSesion();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await sub.cancel();
+
+      expect(vistos, <EstadoAcceso>[
+        const Bloqueada(usuario: usuario),
+        const Bloqueada(usuario: usuario, intentosFallidos: 1),
+        const Abierta(usuario: usuario),
+        const Bloqueada(usuario: usuario),
+      ]);
+    });
+
+    test(
+      'verifica con las iteraciones con que se guardó cada contraseña',
+      () async {
+        // La cuenta se creó con 2; un repositorio nuevo que usa 5 para las
+        // contraseñas nuevas sigue pudiendo abrir la vieja.
+        final RepositorioAutenticacionLocal subida = abrir(iteraciones: 5);
+
+        await subida.iniciarSesion(clave);
+
+        expect(await estado(subida), const Abierta(usuario: usuario));
+      },
+    );
+  });
+
+  group('cambiar la contraseña', () {
+    late RepositorioAutenticacionLocal auth;
+
+    setUp(() async {
+      await abrir().crearCuenta(usuario: usuario, contrasena: clave);
+      auth = abrir();
+      await auth.iniciarSesion(clave);
+    });
+
+    test('pide la actual y deja de servir la vieja', () async {
+      await auth.cambiarContrasena(actual: clave, nueva: 'otra-clave-2');
+
+      final RepositorioAutenticacionLocal reabierta = abrir();
+      await expectLater(
+        reabierta.iniciarSesion(clave),
+        throwsA(isA<FallaAcceso>()),
+      );
+      await reabierta.iniciarSesion('otra-clave-2');
+      expect(await estado(reabierta), const Abierta(usuario: usuario));
+    });
+
+    test(
+      'con la actual incorrecta no cambia nada y cuenta como fallo',
+      () async {
+        await expectLater(
+          auth.cambiarContrasena(actual: 'mala', nueva: 'otra-clave-2'),
+          throwsA(
+            isA<FallaAcceso>().having(
+              (FallaAcceso f) => f.intentosRestantes,
+              'restantes',
+              4,
+            ),
+          ),
+        );
+
+        await abrir().iniciarSesion(clave);
+      },
+    );
+
+    test(
+      'una contraseña nueva que no sirve se rechaza sin contar como fallo',
+      () async {
+        for (final String nueva in <String>['', '12345', 'x' * 65]) {
+          await expectLater(
+            auth.cambiarContrasena(actual: clave, nueva: nueva),
+            throwsA(isA<FallaValidacion>()),
+            reason: nueva,
+          );
+        }
+        expect(await preferencias.obtener(clavePreferenciaFallos), isNull);
+      },
+    );
+
+    test('no cambia el código de recuperación', () async {
+      final String antes = (await preferencias.obtener(
+        clavePreferenciaRecuperacion,
+      ))!;
+
+      await auth.cambiarContrasena(actual: clave, nueva: 'otra-clave-2');
+
+      expect(await preferencias.obtener(clavePreferenciaRecuperacion), antes);
+    });
+  });
+
+  group('recuperar con el código', () {
+    late String codigo;
+
+    setUp(() async {
+      codigo = await abrir().crearCuenta(usuario: usuario, contrasena: clave);
+    });
+
+    test(
+      'elige una contraseña nueva, abre la sesión y da un código nuevo',
+      () async {
+        final RepositorioAutenticacionLocal auth = abrir();
+
+        final String nuevo = await auth.restablecerContrasena(
+          codigo: codigo,
+          nueva: 'clave-recuperada',
+        );
+
+        expect(await estado(auth), const Abierta(usuario: usuario));
+        expect(nuevo, matches(RegExp(r'^[A-Z2-9]{4}(-[A-Z2-9]{4}){3}$')));
+        expect(nuevo, isNot(codigo));
+        // La contraseña vieja ya no sirve; la nueva, sí.
+        final RepositorioAutenticacionLocal reabierta = abrir();
+        await expectLater(
+          reabierta.iniciarSesion(clave),
+          throwsA(isA<FallaAcceso>()),
+        );
+        await reabierta.iniciarSesion('clave-recuperada');
+      },
+    );
+
+    test('el código usado deja de servir; el nuevo sí', () async {
+      final String nuevo = await abrir().restablecerContrasena(
+        codigo: codigo,
+        nueva: 'clave-recuperada',
+      );
+
+      await expectLater(
+        abrir().restablecerContrasena(codigo: codigo, nueva: 'otra-mas-123'),
+        throwsA(isA<FallaAcceso>()),
+      );
+      await abrir().restablecerContrasena(codigo: nuevo, nueva: 'otra-mas-123');
+    });
+
+    test(
+      'acepta el código en minúsculas, sin guiones y con espacios',
+      () async {
+        final String escrito = codigo.toLowerCase().replaceAll('-', ' ');
+
+        await abrir().restablecerContrasena(
+          codigo: escrito,
+          nueva: 'clave-recuperada',
+        );
+      },
+    );
+
+    test(
+      'un código con mala forma se rechaza sin contar como intento',
+      () async {
+        final RepositorioAutenticacionLocal auth = abrir();
+
+        await expectLater(
+          auth.restablecerContrasena(
+            codigo: 'ABCD-EFGH',
+            nueva: 'clave-recuperada',
+          ),
+          throwsA(
+            isA<FallaValidacion>().having(
+              (FallaValidacion f) => f.campo,
+              'campo',
+              'codigo',
+            ),
+          ),
+        );
+        expect(await preferencias.obtener(clavePreferenciaFallos), isNull);
+      },
+    );
+
+    test(
+      'una contraseña nueva que no sirve se rechaza antes de probar el código',
+      () async {
+        await expectLater(
+          abrir().restablecerContrasena(codigo: codigo, nueva: '123'),
+          throwsA(
+            isA<FallaValidacion>().having(
+              (FallaValidacion f) => f.campo,
+              'campo',
+              'contrasena',
+            ),
+          ),
+        );
+        expect(await preferencias.obtener(clavePreferenciaFallos), isNull);
+      },
+    );
+
+    test(
+      'un código equivocado cuenta como intento y comparte la espera',
+      () async {
+        final RepositorioAutenticacionLocal auth = abrir();
+        await fallar(auth, 3); // con la contraseña
+
+        await expectLater(
+          auth.restablecerContrasena(
+            codigo: 'ABCD-EFGH-JKLM-NPQR',
+            nueva: 'clave-recuperada',
+          ),
+          throwsA(
+            isA<FallaAcceso>().having(
+              (FallaAcceso f) => f.intentosRestantes,
+              'restantes',
+              1,
+            ),
+          ),
+        );
+        await expectLater(
+          auth.restablecerContrasena(
+            codigo: 'ABCD-EFGH-JKLM-NPQS',
+            nueva: 'clave-recuperada',
+          ),
+          throwsA(
+            isA<FallaAcceso>().having(
+              (FallaAcceso f) => f.esperaHasta,
+              'espera',
+              hora.add(const Duration(seconds: 30)),
+            ),
+          ),
+        );
+        // En espera ni el código bueno sirve.
+        await expectLater(
+          auth.restablecerContrasena(codigo: codigo, nueva: 'clave-recuperada'),
+          throwsA(isA<FallaAcceso>()),
+        );
+      },
+    );
+
+    test(
+      'el código no abre la sesión por sí solo con la contraseña vieja',
+      () async {
+        // Entrar con el código tal cual como contraseña no funciona.
+        await expectLater(
+          abrir().iniciarSesion(codigo),
+          throwsA(isA<FallaAcceso>()),
+        );
+      },
+    );
+  });
+
+  group('código de recuperación nuevo', () {
+    test('pide la contraseña y el anterior deja de servir', () async {
+      final String viejo = await abrir().crearCuenta(
+        usuario: usuario,
+        contrasena: clave,
+      );
+      final RepositorioAutenticacionLocal auth = abrir();
+      await auth.iniciarSesion(clave);
+
+      await expectLater(
+        auth.nuevoCodigoDeRecuperacion('mala'),
+        throwsA(isA<FallaAcceso>()),
+      );
+      final String nuevo = await auth.nuevoCodigoDeRecuperacion(clave);
+
+      expect(nuevo, isNot(viejo));
+      await expectLater(
+        abrir().restablecerContrasena(codigo: viejo, nueva: 'clave-recuperada'),
+        throwsA(isA<FallaAcceso>()),
+      );
+      await abrir().restablecerContrasena(
+        codigo: nuevo,
+        nueva: 'clave-recuperada',
+      );
+    });
+  });
+}

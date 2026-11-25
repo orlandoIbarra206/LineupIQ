@@ -33,3 +33,19 @@ final class FallaNoEncontrado extends Falla {
 final class FallaDatos extends Falla {
   const FallaDatos(super.detalle);
 }
+
+/// La contraseña (o el código de recuperación) no es correcta, o hay que
+/// esperar antes de volver a intentar.
+final class FallaAcceso extends Falla {
+  const FallaAcceso(
+    super.detalle, {
+    this.intentosRestantes = 0,
+    this.esperaHasta,
+  });
+
+  /// Intentos que quedan antes de la próxima espera.
+  final int intentosRestantes;
+
+  /// Si es futuro, hay que esperar hasta ese momento para volver a intentar.
+  final DateTime? esperaHasta;
+}

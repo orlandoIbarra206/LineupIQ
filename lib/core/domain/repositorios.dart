@@ -1,3 +1,4 @@
+import 'acceso.dart';
 import 'entidades.dart';
 import 'enums.dart';
 
@@ -10,6 +11,15 @@ abstract interface class EquipoRepositorio {
   Stream<Equipo?> observarActivo();
 
   Future<Equipo> crear({required String nombre, required TipoJuego tipoJuego});
+
+  /// Cambia el nombre y la modalidad por defecto del equipo [id]. Los juegos
+  /// que ya existen conservan su modalidad. Lanza `FallaValidacion` si el
+  /// nombre no sirve y `FallaNoEncontrado` si el equipo no existe.
+  Future<Equipo> actualizar({
+    required String id,
+    required String nombre,
+    required TipoJuego tipoJuego,
+  });
 }
 
 abstract interface class JugadorRepositorio {
@@ -118,5 +128,64 @@ abstract interface class EventoRepositorio {
 
 abstract interface class PreferenciaRepositorio {
   Future<String?> obtener(String clave);
+
+  /// El valor de [clave] cada vez que cambia (`null` si no hay ninguno).
+  Stream<String?> observar(String clave);
+
   Future<void> guardar(String clave, String valor);
+
+  /// Quita [clave]. Si no existía no pasa nada.
+  Future<void> eliminar(String clave);
+}
+
+/// Quién puede abrir la app en este teléfono: la cuenta, su contraseña y el
+/// código de recuperación.
+///
+/// La interfaz existe para que, cuando haya cuentas en la nube, solo cambie la
+/// implementación y no las pantallas. Hoy la única es la local
+/// (`RepositorioAutenticacionLocal`): la cuenta vive en este teléfono y la
+/// contraseña solo se guarda como hash lento, nunca en claro.
+///
+/// Los métodos lanzan una `Falla`: `FallaValidacion` si un dato no sirve (el
+/// campo va en `campo`), `FallaAcceso` si la contraseña o el código son
+/// incorrectos (con los intentos que quedan o la espera) y `FallaRegla` si la
+/// acción no corresponde al estado (por ejemplo, crear una cuenta que ya existe).
+abstract interface class AutenticacionRepositorio {
+  /// Quién puede usar la app ahora, cada vez que cambia.
+  Stream<EstadoAcceso> observarAcceso();
+
+  /// Crea la cuenta (primer uso) y deja la sesión abierta. Devuelve el
+  /// **código de recuperación** ya formateado: es la única vez que existe en
+  /// claro, y quien lo recibe debe mostrarlo.
+  Future<String> crearCuenta({
+    required String usuario,
+    required String contrasena,
+  });
+
+  /// Abre la sesión si [contrasena] es correcta. Cada fallo cuenta: tras varios
+  /// seguidos hay que esperar (ver `PoliticaIntentos`).
+  Future<void> iniciarSesion(String contrasena);
+
+  /// Cierra la sesión: la próxima vez hace falta la contraseña. No borra ningún
+  /// dato del equipo.
+  Future<void> cerrarSesion();
+
+  /// Cambia la contraseña. Pide la actual otra vez, aunque la sesión esté
+  /// abierta. El código de recuperación no cambia.
+  Future<void> cambiarContrasena({
+    required String actual,
+    required String nueva,
+  });
+
+  /// Elige una contraseña nueva con el código de recuperación (para quien la
+  /// olvidó), abre la sesión y devuelve un código **nuevo**: el que se usó deja
+  /// de servir.
+  Future<String> restablecerContrasena({
+    required String codigo,
+    required String nueva,
+  });
+
+  /// Genera otro código de recuperación (el anterior deja de servir). Pide la
+  /// contraseña.
+  Future<String> nuevoCodigoDeRecuperacion(String contrasena);
 }

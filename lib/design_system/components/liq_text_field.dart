@@ -28,6 +28,12 @@ class LiqTextField extends StatelessWidget {
     this.inputFormatters,
     this.textCapitalization = TextCapitalization.none,
     this.autofocus = false,
+    this.obscureText = false,
+    this.autofillHints,
+    this.ayuda,
+    this.suffix,
+    this.autocorrect = true,
+    this.enableSuggestions = true,
   });
 
   final String label;
@@ -45,6 +51,26 @@ class LiqTextField extends StatelessWidget {
   final List<TextInputFormatter>? inputFormatters;
   final TextCapitalization textCapitalization;
   final bool autofocus;
+
+  /// Oculta lo que se escribe (contraseñas).
+  final bool obscureText;
+
+  /// Qué es el campo para el autocompletado del sistema (por ejemplo, el
+  /// correo). Sin esto el sistema no ofrece nada.
+  final Iterable<String>? autofillHints;
+
+  /// Texto de ayuda bajo el campo. Mientras haya un error se muestra el error
+  /// en su lugar. Sin él se reserva una línea vacía.
+  final String? ayuda;
+
+  /// Control a la derecha dentro del campo (por ejemplo, mostrar u ocultar una
+  /// contraseña).
+  final Widget? suffix;
+
+  /// Corrector y sugerencias del teclado. Se apagan en los datos que no son
+  /// texto corriente (contraseñas, códigos): el teclado no debe aprenderlos.
+  final bool autocorrect;
+  final bool enableSuggestions;
 
   @override
   Widget build(BuildContext context) {
@@ -69,12 +95,18 @@ class LiqTextField extends StatelessWidget {
       inputFormatters: inputFormatters,
       textCapitalization: textCapitalization,
       autofocus: autofocus,
+      obscureText: obscureText,
+      autocorrect: autocorrect,
+      enableSuggestions: enableSuggestions,
+      autofillHints: autofillHints,
       cursorColor: tokens.colors.accent,
       style: tokens.text.body,
       decoration: InputDecoration(
         labelText: label,
+        suffixIcon: suffix,
         // Reserva la línea del error para que no reacomode el formulario.
-        helperText: ' ',
+        helperText: ayuda ?? ' ',
+        helperMaxLines: 3,
         helperStyle: tokens.text.bodySmall,
         filled: true,
         fillColor: tokens.colors.surface,

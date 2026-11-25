@@ -907,5 +907,100 @@ void main() {
       await preferencias.guardar('modalidad', 'FASTPITCH');
       expect(await preferencias.obtener('modalidad'), 'FASTPITCH');
     });
+
+    test('observar avisa de cada cambio, también al borrar', () async {
+      final List<String?> vistos = <String?>[];
+      final StreamSubscription<String?> sub = preferencias
+          .observar('vibracion')
+          .listen(vistos.add);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await preferencias.guardar('vibracion', 'false');
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await preferencias.guardar('vibracion', 'true');
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await preferencias.eliminar('vibracion');
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await sub.cancel();
+
+      expect(vistos, <String?>[null, 'false', 'true', null]);
+    });
+
+    test('eliminar quita solo esa clave y no falla si no existe', () async {
+      await preferencias.guardar('a', '1');
+      await preferencias.guardar('b', '2');
+
+      await preferencias.eliminar('a');
+      await preferencias.eliminar('no-existe');
+
+      expect(await preferencias.obtener('a'), isNull);
+      expect(await preferencias.obtener('b'), '2');
+    });
+  });
+
+  group('editar equipo', () {
+    test(
+      'cambia el nombre y la modalidad y se ve en el equipo activo',
+      () async {
+        final Equipo creado = await crearEquipo();
+
+        final Equipo nuevo = await equipos.actualizar(
+          id: creado.id,
+          nombre: '  Halcones de Ejemplo ',
+          tipoJuego: TipoJuego.fastpitch,
+        );
+
+        expect(nuevo.nombre, 'Halcones de Ejemplo');
+        expect(nuevo.tipoJuego, TipoJuego.fastpitch);
+        final Equipo? activo = await equipos.observarActivo().first;
+        expect(activo?.id, creado.id);
+        expect(activo?.nombre, 'Halcones de Ejemplo');
+        expect(activo?.tipoJuego, TipoJuego.fastpitch);
+      },
+    );
+
+    test('no toca la modalidad de los juegos que ya existen', () async {
+      final Equipo creado = await crearEquipo();
+      final Juego juego = await crearJuego(creado.id); // slowpitch
+
+      await equipos.actualizar(
+        id: creado.id,
+        nombre: creado.nombre,
+        tipoJuego: TipoJuego.fastpitch,
+      );
+
+      expect((await juegos.obtener(juego.id)).tipoJuego, TipoJuego.slowpitch);
+    });
+
+    test(
+      'rechaza un nombre vacío o largo y deja el equipo como estaba',
+      () async {
+        final Equipo creado = await crearEquipo();
+
+        for (final String nombre in <String>['   ', 'x' * 81]) {
+          await expectLater(
+            equipos.actualizar(
+              id: creado.id,
+              nombre: nombre,
+              tipoJuego: TipoJuego.fastpitch,
+            ),
+            throwsA(isA<FallaValidacion>()),
+          );
+        }
+        final Equipo? activo = await equipos.observarActivo().first;
+        expect(activo?.nombre, 'Equipo Ejemplo');
+        expect(activo?.tipoJuego, TipoJuego.slowpitch);
+      },
+    );
+
+    test('un equipo que no existe lanza FallaNoEncontrado', () async {
+      await expectLater(
+        equipos.actualizar(
+          id: 'no-existe',
+          nombre: 'Otro',
+          tipoJuego: TipoJuego.slowpitch,
+        ),
+        throwsA(isA<FallaNoEncontrado>()),
+      );
+    });
   });
 }

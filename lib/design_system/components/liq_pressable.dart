@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../tokens/liq_tokens.dart';
+import 'liq_haptica.dart';
 
 /// Única superficie de interacción de LineupIQ (reemplaza la tinta de Material).
 ///
@@ -16,6 +17,7 @@ class LiqPressable extends StatefulWidget {
     this.onPressed,
     this.semanticLabel,
     this.selected,
+    this.toggled,
     this.pressScale = 0.975,
     this.borderRadius,
     this.haptic = false,
@@ -30,6 +32,10 @@ class LiqPressable extends StatefulWidget {
 
   /// Estado "seleccionado" para pestañas, segmentos y resultados.
   final bool? selected;
+
+  /// Estado "encendido" de un interruptor. Con él el lector de pantalla anuncia
+  /// el control como interruptor ("activado" o "desactivado") y no como botón.
+  final bool? toggled;
   final double pressScale;
   final BorderRadius? borderRadius;
   final bool haptic;
@@ -53,7 +59,7 @@ class _LiqPressableState extends State<LiqPressable> {
 
   void _activate() {
     if (!_interactive) return;
-    if (widget.haptic) {
+    if (widget.haptic && LiqHaptica.activaDe(context)) {
       unawaited(HapticFeedback.selectionClick().catchError((Object _) {}));
     }
     widget.onPressed!();
@@ -101,9 +107,10 @@ class _LiqPressableState extends State<LiqPressable> {
       // Cada control es su propio nodo: sin `container`, varios botones
       // vecinos se fusionan y el lector de pantalla los anuncia como uno solo.
       container: true,
-      button: true,
+      button: widget.toggled == null,
       enabled: _interactive,
       selected: widget.selected,
+      toggled: widget.toggled,
       label: widget.semanticLabel,
       onTap: _interactive ? _activate : null,
       child: FocusableActionDetector(

@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/l10n/l10n.dart';
 import '../design_system/design_system.dart';
+import '../features/ajustes/presentation/ajustes_providers.dart';
 import 'enrutador.dart';
+import 'guardia_de_acceso.dart';
 
 /// Raíz de la aplicación: tema oscuro único, español de México y rutas.
 class LineupIqApp extends ConsumerWidget {
@@ -20,6 +22,15 @@ class LineupIqApp extends ConsumerWidget {
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       routerConfig: ref.watch(enrutadorProvider),
+      // La vibración leve de los controles se enciende o apaga en Ajustes.
+      builder: (BuildContext context, Widget? pantalla) => Consumer(
+        builder: (BuildContext context, WidgetRef ref, Widget? hijo) =>
+            LiqHaptica(
+              activa: ref.watch(vibracionActivaProvider).value ?? true,
+              child: GuardiaDeAcceso(child: hijo!),
+            ),
+        child: pantalla,
+      ),
     );
   }
 }

@@ -26,13 +26,21 @@
   "lineupVacioTitulo": "Sin orden al bat",
   "lineupVacioMensaje": "Cuando tengas jugadores y un juego programado, podrás armar el orden aquí.",
 
-  "bienvenidaTitulo": "Crea tu equipo",
-  "bienvenidaSubtitulo": "Es lo único que necesitas para empezar. Los jugadores los agregas después.",
+  "cuentaTitulo": "Crea tu cuenta y tu equipo",
+  "cuentaSubtitulo": "Tu contraseña protege tus estadísticas: sin ella nadie más puede abrir LineupIQ en este teléfono.",
+  "cuentaTituloSoloCuenta": "Protege tu equipo",
+  "cuentaSubtituloSoloCuenta": "Tu equipo y tus juegos siguen aquí. Crea una cuenta para que solo tú puedas abrirlos.",
+  "cuentaTituloSoloEquipo": "Crea tu equipo",
+  "cuentaSubtituloSoloEquipo": "Es lo único que falta para empezar. Los jugadores los agregas después.",
+  "botonCrearSoloCuenta": "Crear cuenta",
+  "botonCrearSoloEquipo": "Crear equipo",
+  "cuentaAyudaContrasena": "Mínimo 6 caracteres. Se guarda protegida, no tal cual.",
   "campoNombreEquipo": "Nombre del equipo",
   "campoModalidad": "Modalidad",
   "modalidadFastpitch": "Fastpitch",
   "modalidadSlowpitch": "Slowpitch",
-  "botonCrearEquipo": "Crear equipo",
+  "botonCrearCuenta": "Crear cuenta y equipo",
+  "errorCrearCuenta": "No pudimos crear tu cuenta y tu equipo. Intenta de nuevo.",
   "errorNombreEquipoVacio": "Escribe el nombre del equipo.",
   "errorNombreEquipoLargo": "El nombre puede tener hasta 80 caracteres.",
   "errorGuardarEquipo": "No pudimos guardar el equipo. Intenta de nuevo.",
@@ -620,6 +628,107 @@
       "detalle": { "type": "String" }
     }
   },
+
+  "sesionAvisoModoLocal": "Modo local: tu cuenta y tus datos viven solo en este teléfono, sin nube. Si olvidas la contraseña, solo el código de recuperación te deja volver a entrar.",
+  "campoUsuario": "Nombre de usuario",
+  "campoContrasena": "Contraseña",
+  "campoContrasenaNueva": "Contraseña nueva",
+  "campoContrasenaActual": "Contraseña actual",
+  "accionMostrarContrasena": "Mostrar contraseña",
+  "accionOcultarContrasena": "Ocultar contraseña",
+  "botonEntrar": "Entrar",
+  "errorUsuarioVacio": "Escribe tu nombre de usuario.",
+  "errorUsuarioLargo": "El nombre de usuario puede tener hasta 40 caracteres.",
+  "errorContrasenaVacia": "Escribe una contraseña.",
+  "errorContrasenaCorta": "Usa al menos 6 caracteres.",
+  "errorContrasenaLarga": "La contraseña puede tener hasta 64 caracteres.",
+  "errorIniciarSesion": "No pudimos abrir la sesión. Intenta de nuevo.",
+
+  "bloqueoTitulo": "Hola, {usuario}",
+  "@bloqueoTitulo": {
+    "placeholders": {
+      "usuario": { "type": "String" }
+    }
+  },
+  "bloqueoSubtitulo": "Escribe tu contraseña para abrir LineupIQ.",
+  "botonOlvideContrasena": "Olvidé mi contraseña",
+  "errorContrasenaIncorrecta": "{n, plural, =0{Contraseña incorrecta.} =1{Contraseña incorrecta. Te queda 1 intento antes de tener que esperar.} other{Contraseña incorrecta. Te quedan {n} intentos antes de tener que esperar.}}",
+  "@errorContrasenaIncorrecta": {
+    "placeholders": {
+      "n": { "type": "int" }
+    }
+  },
+  "errorEsperar": "Demasiados intentos. Vuelve a intentarlo en {tiempo}.",
+  "@errorEsperar": {
+    "placeholders": {
+      "tiempo": { "type": "String" }
+    }
+  },
+
+  "recuperarTitulo": "Recupera tu cuenta",
+  "recuperarSubtitulo": "Escribe el código de recuperación que guardaste y elige una contraseña nueva.",
+  "campoCodigo": "Código de recuperación",
+  "ayudaCodigo": "16 letras y números, como ABCD-EFGH-JKLM-NPQR.",
+  "botonRestablecer": "Restablecer contraseña",
+  "errorCodigoForma": "Revisa el código: son 16 letras y números.",
+  "errorCodigoIncorrecto": "{n, plural, =0{Ese código no es correcto.} =1{Ese código no es correcto. Te queda 1 intento antes de tener que esperar.} other{Ese código no es correcto. Te quedan {n} intentos antes de tener que esperar.}}",
+  "@errorCodigoIncorrecto": {
+    "placeholders": {
+      "n": { "type": "int" }
+    }
+  },
+  "errorRecuperar": "No pudimos restablecer la contraseña. Intenta de nuevo.",
+
+  "codigoTitulo": "Guarda tu código de recuperación",
+  "codigoMensaje": "Si olvidas tu contraseña, este código es la única forma de volver a entrar sin perder tus datos. Anótalo en un lugar seguro, por ejemplo en papel. No se vuelve a mostrar.",
+  "codigoEtiqueta": "Tu código",
+  "codigoConfirmar": "Ya guardé mi código en un lugar seguro",
+
+  "tituloAjustes": "Ajustes",
+  "ajustesAbrir": "Ajustes",
+  "ajustesSeccionSesion": "Sesión",
+  "botonCerrarSesion": "Cerrar sesión",
+  "confirmarCerrarSesionTitulo": "¿Cerrar la sesión?",
+  "ajustesSesionNota": "Tu cuenta vive solo en este teléfono.",
+  "confirmarCerrarSesionMensaje": "Tu equipo, tus juegos y tus estadísticas se quedan en este teléfono. Para volver a entrar necesitarás tu contraseña.",
+  "botonConfirmarCerrarSesion": "Sí, cerrar sesión",
+  "errorCerrarSesion": "No pudimos cerrar la sesión. Intenta de nuevo.",
+  "errorGuardarAjuste": "No pudimos guardar el cambio. Intenta de nuevo.",
+  "ajustesSeccionEquipo": "Equipo",
+  "ajustesEquipoSemantica": "Editar equipo: {nombre}, {modalidad}",
+  "@ajustesEquipoSemantica": {
+    "placeholders": {
+      "nombre": { "type": "String" },
+      "modalidad": { "type": "String" }
+    }
+  },
+  "tituloEditarEquipo": "Editar equipo",
+  "botonGuardarEquipo": "Guardar cambios",
+  "ajustesAyudaModalidad": "Es la modalidad de los juegos nuevos. Los juegos que ya programaste conservan la suya.",
+  "ajustesSeccionSeguridad": "Seguridad",
+  "ajustesBloqueoTitulo": "Bloqueo automático",
+  "ajustesBloqueoDescripcion": "Pide la contraseña al volver a la app después de este tiempo. Al abrir la app siempre se pide.",
+  "bloqueoAlSalir": "Al salir",
+  "bloqueoUnMinuto": "1 min",
+  "bloqueoCincoMinutos": "5 min",
+  "bloqueoQuinceMinutos": "15 min",
+  "ajustesSeguridadFila": "Contraseña y código de recuperación",
+  "tituloSeguridad": "Seguridad",
+  "seguridadCambiarTitulo": "Cambiar contraseña",
+  "botonCambiarContrasena": "Cambiar contraseña",
+  "seguridadContrasenaCambiada": "Contraseña cambiada.",
+  "errorCambiarContrasena": "No pudimos cambiar la contraseña. Intenta de nuevo.",
+  "seguridadCodigoTitulo": "Código de recuperación",
+  "seguridadCodigoMensaje": "Genera uno nuevo si perdiste el anterior o crees que alguien lo vio. El código anterior deja de servir.",
+  "botonNuevoCodigo": "Generar código nuevo",
+  "errorNuevoCodigo": "No pudimos generar el código. Intenta de nuevo.",
+  "ajustesSeccionPreferencias": "Preferencias",
+  "ajustesVibracionTitulo": "Vibración al anotar",
+  "ajustesVibracionDescripcion": "Una vibración leve al tocar un resultado o una base durante la captura.",
+  "ajustesSeccionAcerca": "Acerca de",
+  "ajustesAcercaPrivacidad": "Tus datos se guardan solo en este teléfono y se abren con tu contraseña. Salen de aquí únicamente cuando tú compartes un box score.",
+  "ajustesAcercaLimite": "La contraseña cierra la app, pero los archivos del teléfono no están cifrados: protege también el teléfono con su bloqueo de pantalla.",
+  "ajustesAcercaRespaldo": "Todavía no hay respaldo en la nube: si borras la app o cambias de teléfono, tus datos pueden perderse.",
 
   "errorAbrirDatosTitulo": "No pudimos abrir tus datos",
   "errorAbrirDatosMensaje": "Cierra y vuelve a abrir la app. Tus datos siguen guardados en este teléfono.",
