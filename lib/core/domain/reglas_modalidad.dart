@@ -39,8 +39,8 @@ final class Misericordia {
 /// termina un juego por diferencia de carreras.
 ///
 /// Son **datos confirmados por el usuario** (su liga), no valores inventados.
-/// Hoy Fastpitch y Slowpitch comparten las mismas reglas; si la liga las
-/// distingue, se cambia solo [de].
+/// Fastpitch y Slowpitch comparten las mismas reglas (confirmado por el
+/// usuario); si la liga las distingue algún día, se cambia solo [de].
 final class ReglasModalidad {
   const ReglasModalidad({
     required this.entradas,

@@ -74,13 +74,14 @@ aparece solo si hay un corredor que pueda robar.
   no se distingue de otros outs (no hay "puesto fuera" ni "pickoff"); y no hay
   botón de robo si la liga no los permite (`permiteRobos` en `ReglasModalidad`).
 
-## Supuestos que conviene confirmar
+## Supuestos y confirmaciones
 
-1. **Las mismas reglas para Fastpitch y Slowpitch.** El usuario dio un solo
-   juego de respuestas; si en Fastpitch algo cambia (por ejemplo, 9 jugadores), se
-   corrige en `ReglasModalidad.de`. `[PROPUESTO]`
+1. **Las mismas reglas para Fastpitch y Slowpitch. `[CONFIRMADO]`** El usuario
+   dio un solo juego de respuestas y confirmó después que las dos modalidades
+   comparten las mismas reglas. Si algún día la liga las distingue, se cambia solo
+   `ReglasModalidad.de`.
 2. **"A la tercera entrada" = al completar la 3.ª entrada**, y "a la quinta" = al
-   completar la 5.ª, sin tope hacia delante. `[PROPUESTO]`
+   completar la 5.ª, sin tope hacia delante. `[CONFIRMADO]` por el usuario.
 3. **Si somos visitantes**, la mitad del rival de la entrada que acaba de terminar
    puede estar todavía en juego cuando sale el aviso (la app no sabe cuándo el
    rival termina de batear). Por eso es un aviso y se confirma al terminar.
