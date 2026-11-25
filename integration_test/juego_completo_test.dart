@@ -6,6 +6,9 @@ import 'package:integration_test/integration_test.dart';
 import 'package:lineupiq/app/lineup_app.dart';
 import 'package:lineupiq/app/proveedores.dart';
 import 'package:lineupiq/core/data/base_de_datos.dart';
+import 'package:lineupiq/core/data/derivador_pbkdf2.dart';
+import 'package:lineupiq/core/data/repositorio_autenticacion_local.dart';
+import 'package:lineupiq/core/data/repositorio_preferencia_drift.dart';
 import 'package:lineupiq/design_system/design_system.dart';
 
 /// Recorre la app como lo haría un entrenador, de punta a punta y sin datos
@@ -78,9 +81,24 @@ void main() {
       await tocarClave('guardar-jugador');
     }
 
+    // La cuenta usa el hash real (150 000 iteraciones, en otro hilo) y envuelve
+    // la llave de verdad; solo la base es en memoria, así que no hay archivo que
+    // cifrar (eso lo prueba `base_cifrada_test`) y las preferencias de la cuenta
+    // van en esa misma base en vez de en el archivo `acceso.json` del teléfono.
+    final RepositorioAutenticacionLocal cuenta = RepositorioAutenticacionLocal(
+      RepositorioPreferenciaDrift(db, DateTime.now),
+      const DerivadorPbkdf2EnHilo(),
+      DateTime.now,
+      iteracionesCodigo:
+          RepositorioAutenticacionLocal.iteracionesCodigoPorOmision,
+      cifrarBase: (_) async {},
+    );
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [baseDeDatosProvider.overrideWithValue(db)],
+        overrides: [
+          baseDeDatosProvider.overrideWithValue(db),
+          autenticacionRepositorioProvider.overrideWithValue(cuenta),
+        ],
         child: const LineupIqApp(),
       ),
     );

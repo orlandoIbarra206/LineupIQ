@@ -1,9 +1,15 @@
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 
 import '../core/data/abrir_base_de_datos.dart';
 import '../core/data/base_de_datos.dart';
 import '../core/data/derivador_pbkdf2.dart';
+import '../core/data/llave_de_datos.dart';
+import '../core/data/preferencia_archivo.dart';
 import '../core/data/repositorio_autenticacion_local.dart';
 import '../core/data/repositorio_equipo_drift.dart';
 import '../core/data/repositorio_evento_drift.dart';
@@ -22,11 +28,42 @@ import '../core/domain/servicios.dart';
 /// Las pruebas sustituyen [baseDeDatosProvider] por una base en memoria; el
 /// resto de la aplicación solo conoce las interfaces de `core/domain`.
 
-final baseDeDatosProvider = Provider<BaseDeDatos>((Ref ref) {
-  final BaseDeDatos db = abrirBaseDeDatos();
+/// La base de datos cifrada. Con cuenta, no se abre hasta que la contraseña
+/// desbloquea la llave ([llaveDeBaseProvider]).
+final Provider<BaseDeDatos> baseDeDatosProvider = Provider<BaseDeDatos>((
+  Ref ref,
+) {
+  final BaseDeDatos db = abrirBaseDeDatos(ref.watch(llaveDeBaseProvider));
+  // La cuenta no puede leer este proveedor (sería un ciclo): le deja aquí cómo
+  // cifrar esta base cuando se cree la cuenta.
+  ref
+      .watch(_cifradorDeBaseProvider)
+      .registrar((List<int> llave) => cifrarBaseAbierta(db, llave));
   ref.onDispose(db.close);
   return db;
 });
+
+/// Punto de encuentro entre la base de datos y la cuenta, que no pueden
+/// depender una de la otra: la base registra aquí cómo se cifra y la cuenta lo
+/// pide al crearse.
+final class _CifradorDeBase {
+  Future<void> Function(List<int> llave)? _cifrar;
+
+  void registrar(Future<void> Function(List<int> llave) cifrar) =>
+      _cifrar = cifrar;
+
+  Future<void> cifrar(List<int> llave) async {
+    final Future<void> Function(List<int> llave)? cifrar = _cifrar;
+    if (cifrar == null) {
+      // Mejor fallar que dejar la base sin cifrar sin avisar.
+      throw StateError('La base de datos todavía no está lista para cifrarse');
+    }
+    await cifrar(llave);
+  }
+}
+
+final Provider<_CifradorDeBase> _cifradorDeBaseProvider =
+    Provider<_CifradorDeBase>((Ref ref) => _CifradorDeBase());
 
 final idGeneradorProvider = Provider<IdGenerador>((Ref ref) {
   const Uuid uuid = Uuid();
@@ -88,16 +125,38 @@ final derivadorDeClaveProvider = Provider<DerivadorDeClave>(
   (Ref ref) => const DerivadorPbkdf2EnHilo(),
 );
 
-/// La cuenta y su contraseña. Hoy es la cuenta local (vive en este teléfono);
-/// con cuentas en la nube se cambia solo esta línea.
+/// Dónde vive la cuenta: un archivo aparte, **fuera de la base de datos**, para
+/// poder leerla antes de abrir la base cifrada (que necesita la contraseña).
+final preferenciaAccesoProvider = Provider<PreferenciaRepositorio>(
+  (Ref ref) => PreferenciaRepositorioArchivo(() async {
+    final Directory carpeta = await getApplicationSupportDirectory();
+    return File(p.join(carpeta.path, 'acceso.json'));
+  }),
+);
+
+/// La cuenta local (vive en este teléfono) y, a la vez, quien entrega la llave
+/// de la base de datos. Con cuentas en la nube se cambian solo los dos
+/// proveedores de abajo.
+final Provider<RepositorioAutenticacionLocal> _cuentaLocalProvider =
+    Provider<RepositorioAutenticacionLocal>(
+      (Ref ref) => RepositorioAutenticacionLocal(
+        ref.watch(preferenciaAccesoProvider),
+        ref.watch(derivadorDeClaveProvider),
+        ref.watch(relojProvider),
+        iteracionesCodigo:
+            RepositorioAutenticacionLocal.iteracionesCodigoPorOmision,
+        cifrarBase: ref.watch(_cifradorDeBaseProvider).cifrar,
+      ),
+    );
+
+/// La cuenta y su contraseña.
 final autenticacionRepositorioProvider = Provider<AutenticacionRepositorio>(
-  (Ref ref) => RepositorioAutenticacionLocal(
-    ref.watch(preferenciaRepositorioProvider),
-    ref.watch(derivadorDeClaveProvider),
-    ref.watch(relojProvider),
-    iteracionesCodigo:
-        RepositorioAutenticacionLocal.iteracionesCodigoPorOmision,
-  ),
+  (Ref ref) => ref.watch(_cuentaLocalProvider),
+);
+
+/// Quién entrega la llave con la que se abre la base de datos.
+final llaveDeBaseProvider = Provider<LlaveDeBase>(
+  (Ref ref) => ref.watch(_cuentaLocalProvider),
 );
 
 /// El menú de compartir del sistema. Las pruebas lo sustituyen por uno falso.

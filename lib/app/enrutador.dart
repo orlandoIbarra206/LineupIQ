@@ -43,11 +43,13 @@ bool _esPantallaDeAcceso(String ruta) =>
 
 /// Decide a dónde ir según el estado de los datos y de la cuenta:
 ///
+/// - leyendo la cuenta → pantalla de carga (o de error si falló);
+/// - cuenta bloqueada → pedir la contraseña (o recuperar la cuenta con el
+///   código); al abrirla se vuelve a [retorno], la pantalla donde se estaba.
+///   Aquí la base de datos cifrada todavía no se abrió, así que no se espera;
 /// - abriendo la base de datos → pantalla de carga;
 /// - la base falló → pantalla de error con reintento;
 /// - sin cuenta → crear la cuenta (y el equipo si tampoco hay);
-/// - cuenta bloqueada → pedir la contraseña (o recuperar la cuenta con el
-///   código); al abrirla se vuelve a [retorno], la pantalla donde se estaba;
 /// - sesión abierta con un código de recuperación por mostrar → mostrarlo, y
 ///   no se sale de ahí hasta que se confirme que se guardó;
 /// - sesión abierta y sin equipo → crear el equipo;
@@ -62,21 +64,25 @@ String? redirigir(
 }) {
   if (kDebugMode && ruta == Rutas.galeria) return null;
 
-  if (!equipo.hasValue || !acceso.hasValue) {
-    final String destino = equipo.hasError || acceso.hasError
-        ? Rutas.error
-        : Rutas.cargando;
+  // Primero la cuenta: con la app bloqueada la base de datos (cifrada) todavía
+  // no se abrió y no hay equipo que esperar.
+  if (!acceso.hasValue) {
+    final String destino = acceso.hasError ? Rutas.error : Rutas.cargando;
     return ruta == destino ? null : destino;
   }
 
   final EstadoAcceso estado = acceso.requireValue;
-  if (estado is SinCuenta) {
-    return ruta == Rutas.bienvenida ? null : Rutas.bienvenida;
-  }
   if (estado is Bloqueada) {
     return ruta == Rutas.bloqueo || ruta == Rutas.recuperar
         ? null
         : Rutas.bloqueo;
+  }
+  if (!equipo.hasValue) {
+    final String destino = equipo.hasError ? Rutas.error : Rutas.cargando;
+    return ruta == destino ? null : destino;
+  }
+  if (estado is SinCuenta) {
+    return ruta == Rutas.bienvenida ? null : Rutas.bienvenida;
   }
   // Desde aquí la sesión está abierta.
   if (codigoPendiente) return ruta == Rutas.codigo ? null : Rutas.codigo;

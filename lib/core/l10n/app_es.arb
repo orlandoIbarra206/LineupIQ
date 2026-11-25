@@ -727,7 +727,7 @@
   "ajustesVibracionDescripcion": "Una vibración leve al tocar un resultado o una base durante la captura.",
   "ajustesSeccionAcerca": "Acerca de",
   "ajustesAcercaPrivacidad": "Tus datos se guardan solo en este teléfono y se abren con tu contraseña. Salen de aquí únicamente cuando tú compartes un box score.",
-  "ajustesAcercaLimite": "La contraseña cierra la app, pero los archivos del teléfono no están cifrados: protege también el teléfono con su bloqueo de pantalla.",
+  "ajustesAcercaLimite": "Tus datos están cifrados con una llave que solo tu contraseña (o el código de recuperación) abre: sin ellos, nadie puede leerlos, ni tú. Protege también el teléfono con su bloqueo de pantalla.",
   "ajustesAcercaRespaldo": "Todavía no hay respaldo en la nube: si borras la app o cambias de teléfono, tus datos pueden perderse.",
 
   "errorAbrirDatosTitulo": "No pudimos abrir tus datos",

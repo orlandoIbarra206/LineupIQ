@@ -21,6 +21,22 @@ void main() {
       expect(leida.hash, ejemplo.hash);
     });
 
+    test('con la llave envuelta se guarda y se lee igual', () {
+      const Credencial conLlave = Credencial(
+        iteraciones: 10,
+        sal: <int>[1, 2, 3, 4],
+        hash: <int>[5, 6, 7, 8],
+        llave: <int>[9, 10, 11, 12, 13, 14, 15, 16],
+      );
+
+      final Credencial? leida = Credencial.decodificar(conLlave.codificar());
+
+      expect(leida!.llave, conLlave.llave);
+      expect(leida.hash, conLlave.hash);
+      // Una credencial de antes (sin llave) se sigue leyendo, con la llave vacía.
+      expect(Credencial.decodificar(ejemplo.codificar())!.llave, isEmpty);
+    });
+
     test('lo dañado, vacío o de otra versión se lee como "no hay"', () {
       for (final String? texto in <String?>[
         null,

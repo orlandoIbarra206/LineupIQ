@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:drift/native.dart';
@@ -755,6 +756,100 @@ void main() {
         codigo: nuevo,
         nueva: 'clave-recuperada',
       );
+    });
+  });
+
+  group('llave de la base de datos', () {
+    /// La llave con la que se cifra la base: sin cuenta no hay; con cuenta solo
+    /// la dan la contraseña o el código. Si no sale, se agota la espera.
+    Future<List<int>?> llaveDe(RepositorioAutenticacionLocal r) =>
+        r.esperarLlave().timeout(const Duration(milliseconds: 300));
+
+    test('sin cuenta no hay llave (la base está en claro)', () async {
+      expect(await abrir().esperarLlave(), isNull);
+    });
+
+    test(
+      'con la cuenta bloqueada la base espera; la contraseña la abre',
+      () async {
+        final RepositorioAutenticacionLocal r = abrir();
+        await r.crearCuenta(usuario: usuario, contrasena: clave);
+        final List<int> alCrear = (await r.esperarLlave())!;
+        expect(alCrear, hasLength(32));
+
+        final RepositorioAutenticacionLocal reinicio = abrir();
+        await expectLater(llaveDe(reinicio), throwsA(isA<TimeoutException>()));
+        await fallar(reinicio, 1);
+        await expectLater(llaveDe(reinicio), throwsA(isA<TimeoutException>()));
+
+        await reinicio.iniciarSesion(clave);
+        expect(await llaveDe(reinicio), alCrear);
+      },
+    );
+
+    test('cambiar la contraseña conserva la misma llave', () async {
+      final RepositorioAutenticacionLocal r = abrir();
+      await r.crearCuenta(usuario: usuario, contrasena: clave);
+      final List<int> original = (await r.esperarLlave())!;
+      await r.cambiarContrasena(actual: clave, nueva: 'otra-clave-nueva');
+
+      final RepositorioAutenticacionLocal reinicio = abrir();
+      await reinicio.iniciarSesion('otra-clave-nueva');
+      expect(await reinicio.esperarLlave(), original);
+    });
+
+    test(
+      'el código de recuperación (viejo y nuevo) abre la misma llave',
+      () async {
+        final RepositorioAutenticacionLocal r = abrir();
+        await r.crearCuenta(usuario: usuario, contrasena: clave);
+        final List<int> original = (await r.esperarLlave())!;
+        final String codigoNuevo = await r.nuevoCodigoDeRecuperacion(clave);
+
+        final RepositorioAutenticacionLocal reinicio = abrir();
+        final String despues = await reinicio.restablecerContrasena(
+          codigo: codigoNuevo,
+          nueva: 'clave-recuperada',
+        );
+        expect(await reinicio.esperarLlave(), original);
+        // El código que devolvió esa recuperación también desenvuelve la llave.
+        final RepositorioAutenticacionLocal otro = abrir();
+        await otro.restablecerContrasena(
+          codigo: despues,
+          nueva: 'clave-final-1',
+        );
+        expect(await otro.esperarLlave(), original);
+      },
+    );
+
+    test('la llave no queda en claro entre lo guardado', () async {
+      final RepositorioAutenticacionLocal r = abrir();
+      await r.crearCuenta(usuario: usuario, contrasena: clave);
+      final String llaveBase64 = base64Url
+          .encode((await r.esperarLlave())!)
+          .replaceAll('=', '');
+      for (final String pref in <String>[
+        clavePreferenciaContrasena,
+        clavePreferenciaRecuperacion,
+      ]) {
+        expect(await preferencias.obtener(pref), isNot(contains(llaveBase64)));
+      }
+    });
+
+    test('si no se puede cifrar la base, no queda cuenta', () async {
+      final RepositorioAutenticacionLocal r = RepositorioAutenticacionLocal(
+        preferencias,
+        const DerivadorPbkdf2Directo(),
+        () => hora,
+        iteraciones: 2,
+        azar: Random(3),
+        cifrarBase: (_) async => throw StateError('sin cifrado'),
+      );
+      await expectLater(
+        r.crearCuenta(usuario: usuario, contrasena: clave),
+        throwsA(isA<FallaDatos>()),
+      );
+      expect(await estado(abrir()), const SinCuenta());
     });
   });
 }

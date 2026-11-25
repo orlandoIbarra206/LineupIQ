@@ -89,11 +89,8 @@ void main() {
           find.textContaining('únicamente cuando tú compartes'),
           findsOneWidget,
         );
-        // Lo que la contraseña protege y lo que no.
-        expect(
-          find.textContaining('los archivos del teléfono no están cifrados'),
-          findsOneWidget,
-        );
+        // Lo que la contraseña protege: ahora también cifra la base de datos.
+        expect(find.textContaining('Tus datos están cifrados'), findsOneWidget);
         expect(find.textContaining('Todavía no hay respaldo'), findsOneWidget);
       },
     );

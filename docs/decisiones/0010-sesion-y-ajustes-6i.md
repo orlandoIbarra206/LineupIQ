@@ -67,24 +67,46 @@ nombre y la modalidad del equipo desde Ajustes).
 | Código de recuperación | 16 símbolos de un alfabeto de 32 sin `0 O 1 I` = 80 bits al azar (`Random.secure`). Solo se guarda su hash, con 10 000 iteraciones: con tanta entropía no necesita más. |
 | Intentos | Un solo contador para la contraseña y el código. Durante una espera ni siquiera se calcula el hash. |
 | Sesión | **Solo en memoria**: no hay "recuérdame". Un valor raro guardado en el bloqueo automático cae a los 5 minutos, nunca a "sin bloqueo". |
-| Paquetes | **Ninguno nuevo.** `crypto` (oficial de Dart) ya venía en el árbol como dependencia transitiva; ahora se usa directo. |
+| Paquetes | **Ninguno nuevo.** `crypto` (oficial de Dart), `sqlite3`, `path` y `path_provider` ya venían en el árbol como dependencias transitivas; ahora se declaran directas. |
 | Abstracción | `AutenticacionRepositorio` (dominio) y `RepositorioAutenticacionLocal`. Con cuentas en la nube se escribe otra implementación y se cambia una línea. |
+
+## Base de datos cifrada (añadido en una segunda pasada de la fase)
+
+Pedido por el usuario ("sí, cifra la base de datos") después de dejar escrito que
+la contraseña solo cerraba la app. Ahora **el archivo de la base está cifrado y la
+contraseña es parte de la llave**.
+
+| Pieza | Decisión |
+|---|---|
+| Librería | **SQLite3 Multiple Ciphers** (cifrado ChaCha20-Poly1305 por página). No es un paquete nuevo: el `sqlite3` que ya usa Drift trae esa variante precompilada; se elige con `hooks: user_defines: sqlite3: source: sqlite3mc` en el `pubspec.yaml`. Funciona igual en Android, iOS y Windows (pruebas). |
+| Llave | 256 bits al azar, generada al crear la cuenta. **Nunca cambia ni se guarda en claro.** |
+| Dónde se guarda | Dentro de cada credencial, **envuelta** con la contraseña y, aparte, con el código de recuperación. De la clave PBKDF2 salen dos valores independientes (HMAC con etiqueta distinta): el verificador y un relleno de 32 bytes con el que se envuelve la llave (XOR, de un solo uso: la sal es única y la llave la misma siempre). |
+| Consecuencias | Cambiar la contraseña o usar el código **solo vuelve a envolver la misma llave**: no se recifra la base. El código de recuperación abre la base igual que la contraseña. |
+| Archivo de la cuenta | `acceso.json` en la carpeta privada de la app, **fuera de la base** (hace falta leerlo antes de poder abrirla): usuario, credenciales con su llave envuelta e intentos fallidos. Escritura atómica (archivo temporal y renombrar). |
+| Al abrir la app | **La base ni se abre** hasta que la contraseña (o el código) desbloquea la llave: la primera consulta espera. Con la app bloqueada no hay nada que leer en el disco ni en memoria de la base. |
+| Crear la cuenta | Primero se guarda todo (la llave envuelta), después se cifra **en su sitio** la base abierta (`PRAGMA hexrekey`); si eso falla se deshace la cuenta. Si la app se cierra entre las dos cosas, al abrir con la llave la base en claro se cifra sola (`prepararArchivoCifrado`): no se pierde nada. |
+| Datos que ya existían | Quien tenía equipo y jugadores de una versión sin contraseña ve "Protege tu equipo", crea la cuenta y **sus datos se cifran sin perderse**. |
+| Si no cifra | Si alguna compilación usara SQLite normal, `PRAGMA hexkey` no haría nada y la base quedaría en claro sin avisar. Antes de cifrar o abrir se comprueba que la librería sea la que cifra y, si no, **se detiene todo** con un error. |
 
 ## Lo que la contraseña protege y lo que no
 
 **Protege:** que alguien que tome o encuentre el teléfono (por ejemplo, otro
 equipo) abra LineupIQ y vea las estadísticas. Sin la contraseña no entra, no
-puede adivinarla a mano (la espera crece rápido) y no ve el contenido ni en
-"apps recientes".
+puede adivinarla a mano (la espera crece rápido), no ve el contenido ni en
+"apps recientes" y, aunque copie los archivos de la app (root, depuración USB),
+**la base está cifrada y la llave solo sale con la contraseña**.
 
 **No protege, y hay que decirlo:**
 
-- **Los archivos del teléfono no están cifrados.** La contraseña cierra la app,
-  no la base de datos. En un teléfono con root, o con la depuración USB abierta,
-  alguien podría leer la base y, con ella, la huella de la contraseña. Contra
-  eso solo ayuda el bloqueo de pantalla del propio teléfono y una contraseña
-  larga (con 150 000 iteraciones adivinar una corta sin conexión es lento, no
-  imposible). Está escrito en "Acerca de".
+- **La fuerza bruta sin conexión.** Quien copie `acceso.json` puede probar
+  contraseñas sin pasar por la app (ahí no rigen las esperas). Lo frena el costo
+  de PBKDF2 (150 000 iteraciones por intento): una contraseña corta tarda poco
+  en caer, una larga o con varias palabras no. Es la razón de recomendar una
+  contraseña larga.
+- **La memoria con la app abierta.** Con la sesión abierta (o bloqueada sin cerrar
+  la app) la llave está en la memoria del proceso: bloquear impide ver la
+  pantalla, no borra la llave. Un teléfono con root y la app abierta es otro nivel
+  de ataque que esto no cubre.
 - **El reloj del teléfono.** Cambiar la hora salta una espera por intentos.
 - **Sin contraseña ni código no hay recuperación**, por diseño: sin nube no hay
   quien la restablezca. Perder las dos cosas es perder el acceso a los datos.
@@ -127,11 +149,6 @@ puede adivinarla a mano (la espera crece rápido) y no ve el contenido ni en
 
 ## Pendiente de confirmar
 
-- **Cifrar la base de datos** (SQLCipher) con una clave derivada de la
-  contraseña: cierra la brecha de arriba, pero cambia la librería de SQLite en
-  Android e iOS, hay que migrar los datos existentes y el código de recuperación
-  tendría que poder abrir la base. Es lo siguiente más fuerte; necesita tu
-  aprobación del paquete.
 - **Huella o PIN del teléfono** (`local_auth`) para entrar sin teclear la
   contraseña: más cómodo en la cancha. También un paquete nuevo y configuración
   nativa.
@@ -171,8 +188,26 @@ puede adivinarla a mano (la espera crece rápido) y no ve el contenido ni en
 
 ## Evidencia
 
-- **565 pruebas en verde** (eran 403 al cerrar la 6h) y `flutter analyze` sin
-  avisos. Nuevas: la función PBKDF2 contra los vectores de referencia; el formato
+- **Base cifrada (segunda pasada), con pocas pruebas a propósito:** 581 en
+  verde y `flutter analyze` sin avisos. Las que importan: `base_cifrada_test`
+  (con archivo real y SQLite3 Multiple Ciphers: lo guardado no se lee en claro,
+  la llave equivocada y la ausencia de llave no abren, una base en claro con
+  datos se cifra sin perderlos), la llave tras reiniciar, cambiar la contraseña y
+  recuperar con el código (viejo y nuevo), y que sin poder cifrar no quede
+  cuenta. La prueba de integración sigue pasando.
+  **En el emulador, con el flujo de verdad:** una base **en claro** con el equipo
+  "Halcones de Ejemplo" (de versiones anteriores) mostró "Protege tu equipo"; al
+  crear la cuenta el archivo pasó a ilegible (el encabezado `SQLite format 3` y el
+  nombre del equipo dejaron de aparecer en el archivo) y `acceso.json` guardó solo
+  las credenciales con la llave envuelta. Al reabrir la app aparece el bloqueo
+  sin haber abierto la base, y con la contraseña el equipo sigue ahí.
+  **Hallazgo:** las pruebas no vieron un ciclo entre proveedores (la cuenta
+  necesitaba la base para cifrarla y la base necesita la cuenta para la llave)
+  porque ahí la base se sustituye; solo falló en el teléfono. Se resolvió con un
+  punto de encuentro entre ambas (`_CifradorDeBase`). Medidas en el emulador en
+  modo debug (más lento que el real): crear la cuenta 4,2 s y entrar 1,7 s en la
+  última corrida.
+- **565 pruebas en verde** (eran 403 al cerrar la 6h) antes de cifrar la base. Nuevas: la función PBKDF2 contra los vectores de referencia; el formato
   de la credencial; las reglas de contraseña, la política de intentos y el
   código; **la cuenta completa** (crear, entrar, equivocarse y esperar, reinicio
   de la app, cambiar la contraseña, recuperar con el código, código nuevo, que

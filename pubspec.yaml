@@ -20,8 +20,13 @@ dependencies:
   flutter_riverpod: ^3.5.0
   go_router: ^18.1.4
   intl: ^0.20.3
+  # Ya venian como dependencias transitivas (de drift_flutter); se usan directo
+  # para la ruta de la base y de la cuenta, y para abrir/cifrar el archivo.
+  path: ^1.9.1
+  path_provider: ^2.1.6
   pdf: ^3.13.1
   share_plus: ^13.3.1
+  sqlite3: ^3.5.2
   uuid: ^4.6.0
 
 dev_dependencies:
@@ -33,6 +38,14 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   drift_dev: ^2.35.3
   build_runner: ^2.17.1
+
+# La base de datos se cifra con SQLite3 Multiple Ciphers: el mismo paquete
+# `sqlite3` trae esa variante ya compilada para cada plataforma (no hay otro
+# paquete que instalar). Con `source: sqlite3` seria SQLite sin cifrado.
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlite3mc
 
 flutter:
   uses-material-design: true

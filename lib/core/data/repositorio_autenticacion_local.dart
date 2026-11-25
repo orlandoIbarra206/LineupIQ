@@ -9,9 +9,11 @@ import '../domain/servicios.dart';
 import '../errors/falla.dart';
 import 'convertidores.dart';
 import 'credencial.dart';
+import 'llave_de_datos.dart';
 
-/// Preferencias donde vive la cuenta. La contraseña y el código de recuperación
-/// se guardan solo como [Credencial] (hash lento con sal), nunca en claro.
+/// Claves donde vive la cuenta. La contraseña y el código de recuperación se
+/// guardan solo como [Credencial] (verificador lento con sal y la llave de la
+/// base envuelta), nunca en claro.
 const String clavePreferenciaUsuario = 'cuenta.usuario';
 const String clavePreferenciaContrasena = 'cuenta.contrasena';
 const String clavePreferenciaRecuperacion = 'cuenta.recuperacion';
@@ -21,17 +23,21 @@ const String clavePreferenciaEspera = 'acceso.espera_hasta';
 /// La cuenta local: usuario, contraseña verificada con un hash lento, código de
 /// recuperación y bloqueo progresivo tras equivocarse.
 ///
-/// Qué protege y qué no: la contraseña decide quién **abre la app** (nadie que
-/// tome el teléfono ve las estadísticas sin ella) y nunca se guarda en claro.
-/// Los datos del equipo siguen en la base de datos del teléfono sin cifrar, que
-/// solo protegen el aislamiento de Android y el bloqueo de pantalla del
-/// teléfono. Esta clase no sabe de la nube: con cuentas reales se escribe otra
+/// Qué protege: la contraseña decide quién **abre la app** y además **cifra la
+/// base de datos**. Al crear la cuenta se genera una llave al azar que cifra el
+/// archivo; esa llave se guarda envuelta con la contraseña y con el código de
+/// recuperación (ver [LlaveDeDatos]) en un archivo aparte, fuera de la base. Al
+/// abrir la app la base ni siquiera se abre hasta que se escribe la contraseña
+/// correcta: con el archivo copiado y sin ella no hay nada que leer.
+///
+/// Esta clase no sabe de la nube: con cuentas reales se escribe otra
 /// implementación de [AutenticacionRepositorio] y se cambia en
 /// `autenticacionRepositorioProvider`.
 ///
 /// Si la sesión está abierta o no vive **solo en memoria**: al abrir la app (o
 /// si el sistema la cierra) siempre arranca bloqueada.
-class RepositorioAutenticacionLocal implements AutenticacionRepositorio {
+class RepositorioAutenticacionLocal
+    implements AutenticacionRepositorio, LlaveDeBase {
   RepositorioAutenticacionLocal(
     this._preferencias,
     this._derivador,
@@ -39,6 +45,7 @@ class RepositorioAutenticacionLocal implements AutenticacionRepositorio {
     Random? azar,
     this.iteraciones = iteracionesPorOmision,
     int? iteracionesCodigo,
+    this._cifrarBase,
   }) : iteracionesCodigo = iteracionesCodigo ?? iteraciones,
        _azar = azar ?? Random.secure();
 
@@ -59,8 +66,16 @@ class RepositorioAutenticacionLocal implements AutenticacionRepositorio {
   final int iteraciones;
   final int iteracionesCodigo;
 
+  /// Cifra la base de datos ya abierta (en claro) con la llave recién creada.
+  /// `null` donde no hay nada que cifrar (las pruebas, con base en memoria).
+  final Future<void> Function(List<int> llave)? _cifrarBase;
+
   final StreamController<EstadoAcceso> _cambios =
       StreamController<EstadoAcceso>.broadcast();
+
+  /// La llave de la base: se completa una sola vez, cuando la contraseña (o el
+  /// código) la desbloquea. La base de datos espera aquí para abrirse.
+  final Completer<List<int>> _llave = Completer<List<int>>();
 
   Future<void>? _carga;
   String? _usuario;
@@ -70,10 +85,33 @@ class RepositorioAutenticacionLocal implements AutenticacionRepositorio {
   DateTime? _esperaHasta;
   bool _abierta = false;
 
-  /// Lee la cuenta de las preferencias una sola vez. La cuenta existe solo si
-  /// están el usuario y las dos credenciales: una escritura a medias no deja
-  /// una cuenta a medias.
+  /// Lee la cuenta del almacén una sola vez. La cuenta existe solo si están el
+  /// usuario y las dos credenciales con su llave: una escritura a medias no
+  /// deja una cuenta a medias.
   Future<void> _asegurarCargado() => _carga ??= _cargar();
+
+  @override
+  Future<List<int>?> esperarLlave() async {
+    await _asegurarCargado();
+    if (_usuario == null) return null;
+    return _llave.future;
+  }
+
+  void _entregar(List<int> llave) {
+    if (!_llave.isCompleted) _llave.complete(llave);
+  }
+
+  /// La llave de [credencial], desenvuelta con [maestra].
+  List<int> _abrirLlave(Credencial credencial, List<int> maestra) {
+    final List<int>? llave = LlaveDeDatos.desenvolver(
+      credencial.llave,
+      maestra,
+    );
+    if (llave == null) {
+      throw const FallaDatos('La llave de la base de datos está dañada');
+    }
+    return llave;
+  }
 
   Future<void> _cargar() async {
     final String? usuario = await _preferencias.obtener(
@@ -85,7 +123,11 @@ class RepositorioAutenticacionLocal implements AutenticacionRepositorio {
     final Credencial? recuperacion = Credencial.decodificar(
       await _preferencias.obtener(clavePreferenciaRecuperacion),
     );
-    if (usuario != null && contrasena != null && recuperacion != null) {
+    if (usuario != null &&
+        contrasena != null &&
+        recuperacion != null &&
+        contrasena.llave.length == LlaveDeDatos.largo &&
+        recuperacion.llave.length == LlaveDeDatos.largo) {
       _usuario = usuario;
       _contrasena = contrasena;
       _recuperacion = recuperacion;
@@ -128,16 +170,27 @@ class RepositorioAutenticacionLocal implements AutenticacionRepositorio {
 
   // --- Hash y código ----------------------------------------------------------
 
-  Future<Credencial> _nuevaCredencial(String secreto, int iteraciones) async {
+  /// Una credencial nueva para [secreto]: su verificador y la [llave] de la base
+  /// envuelta con él. Todas las credenciales envuelven la misma llave.
+  Future<Credencial> _nuevaCredencial(
+    String secreto,
+    int iteraciones,
+    List<int> llave,
+  ) async {
     final List<int> sal = <int>[
       for (int i = 0; i < 16; i++) _azar.nextInt(256),
     ];
-    final List<int> hash = await _derivador.derivar(
+    final List<int> maestra = await _derivador.derivar(
       contrasena: secreto,
       sal: sal,
       iteraciones: iteraciones,
     );
-    return Credencial(iteraciones: iteraciones, sal: sal, hash: hash);
+    return Credencial(
+      iteraciones: iteraciones,
+      sal: sal,
+      hash: LlaveDeDatos.verificador(maestra),
+      llave: LlaveDeDatos.envolver(llave, maestra),
+    );
   }
 
   String _generarCodigo() => <String>[
@@ -150,8 +203,9 @@ class RepositorioAutenticacionLocal implements AutenticacionRepositorio {
   /// Comprueba [secreto] contra [credencial] aplicando la política de intentos:
   /// durante una espera ni siquiera se calcula el hash; cada fallo se guarda
   /// (para que reiniciar la app no devuelva los intentos) y, tras varios
-  /// seguidos, impone una espera. Un acierto reinicia la cuenta.
-  Future<void> _exigir(
+  /// seguidos, impone una espera. Un acierto reinicia la cuenta y devuelve la
+  /// clave maestra con la que se desenvuelve la llave de la base.
+  Future<List<int>> _exigir(
     Credencial credencial,
     String secreto, {
     required String que,
@@ -163,14 +217,14 @@ class RepositorioAutenticacionLocal implements AutenticacionRepositorio {
         esperaHasta: espera,
       );
     }
-    final List<int> hash = await _derivador.derivar(
+    final List<int> maestra = await _derivador.derivar(
       contrasena: secreto,
       sal: credencial.sal,
       iteraciones: credencial.iteraciones,
     );
-    if (credencial.coincideCon(hash)) {
+    if (credencial.coincideCon(LlaveDeDatos.verificador(maestra))) {
       await _reiniciarIntentos();
-      return;
+      return maestra;
     }
     final int fallos = _fallos + 1;
     final Duration? pausa = PoliticaIntentos.espera(fallos);
@@ -250,28 +304,44 @@ class RepositorioAutenticacionLocal implements AutenticacionRepositorio {
       );
     }
     final String limpio = usuario.trim();
+    final List<int> llave = LlaveDeDatos.generar(_azar);
     final Credencial credencialContrasena = await _nuevaCredencial(
       contrasena,
       iteraciones,
+      llave,
     );
     final String codigo = _generarCodigo();
     final Credencial credencialCodigo = await _nuevaCredencial(
       codigo,
       iteracionesCodigo,
+      llave,
     );
 
-    // El usuario va al final: la cuenta existe cuando están los tres datos.
+    // Primero se guarda todo (el usuario al final: la cuenta existe cuando
+    // están los tres datos) y después se cifra la base. Si la app se cierra a
+    // media operación la llave ya está a salvo y la base se cifra al volver a
+    // abrirla; al revés se perdería la base con una llave que nadie guardó.
     await _guardar(
       clavePreferenciaContrasena,
       credencialContrasena.codificar(),
     );
     await _guardar(clavePreferenciaRecuperacion, credencialCodigo.codificar());
     await _guardar(clavePreferenciaUsuario, limpio);
+    try {
+      await _cifrarBase?.call(llave);
+    } on Object catch (e) {
+      // Sin base cifrada no hay cuenta: se deshace para poder reintentar.
+      await _preferencias.eliminar(clavePreferenciaUsuario);
+      await _preferencias.eliminar(clavePreferenciaContrasena);
+      await _preferencias.eliminar(clavePreferenciaRecuperacion);
+      throw FallaDatos('No se pudo cifrar la base de datos: $e');
+    }
 
     _usuario = limpio;
     _contrasena = credencialContrasena;
     _recuperacion = credencialCodigo;
     _abierta = true;
+    _entregar(llave);
     _emitir();
     return CodigoRecuperacion.formatear(codigo);
   }
@@ -282,7 +352,12 @@ class RepositorioAutenticacionLocal implements AutenticacionRepositorio {
     final Credencial? credencial = _contrasena;
     if (credencial == null) throw const FallaRegla('No hay cuenta');
     if (_abierta) return;
-    await _exigir(credencial, contrasena, que: 'Contraseña');
+    final List<int> maestra = await _exigir(
+      credencial,
+      contrasena,
+      que: 'Contraseña',
+    );
+    _entregar(_abrirLlave(credencial, maestra));
     _abierta = true;
     _emitir();
   }
@@ -310,10 +385,16 @@ class RepositorioAutenticacionLocal implements AutenticacionRepositorio {
         'La contraseña no sirve: ${error.name}',
       );
     }
-    await _exigir(credencial, actual, que: 'Contraseña');
+    final List<int> maestra = await _exigir(
+      credencial,
+      actual,
+      que: 'Contraseña',
+    );
+    // La llave de la base es la misma: solo se vuelve a envolver con la nueva.
     final Credencial nuevaCredencial = await _nuevaCredencial(
       nueva,
       iteraciones,
+      _abrirLlave(credencial, maestra),
     );
     await _guardar(clavePreferenciaContrasena, nuevaCredencial.codificar());
     _contrasena = nuevaCredencial;
@@ -340,25 +421,31 @@ class RepositorioAutenticacionLocal implements AutenticacionRepositorio {
         'La contraseña no sirve: ${error.name}',
       );
     }
-    await _exigir(
+    final List<int> maestra = await _exigir(
       recuperacion,
       CodigoRecuperacion.normalizar(codigo),
       que: 'Código',
     );
+    // El código desenvuelve la misma llave que la contraseña: con ella se
+    // vuelve a envolver con la contraseña nueva y con un código nuevo.
+    final List<int> llave = _abrirLlave(recuperacion, maestra);
     final Credencial nuevaContrasena = await _nuevaCredencial(
       nueva,
       iteraciones,
+      llave,
     );
     final String codigoNuevo = _generarCodigo();
     final Credencial nuevaRecuperacion = await _nuevaCredencial(
       codigoNuevo,
       iteracionesCodigo,
+      llave,
     );
     await _guardar(clavePreferenciaContrasena, nuevaContrasena.codificar());
     await _guardar(clavePreferenciaRecuperacion, nuevaRecuperacion.codificar());
     _contrasena = nuevaContrasena;
     _recuperacion = nuevaRecuperacion;
     _abierta = true;
+    _entregar(llave);
     _emitir();
     return CodigoRecuperacion.formatear(codigoNuevo);
   }
@@ -368,9 +455,17 @@ class RepositorioAutenticacionLocal implements AutenticacionRepositorio {
     await _asegurarCargado();
     final Credencial? credencial = _contrasena;
     if (credencial == null) throw const FallaRegla('No hay cuenta');
-    await _exigir(credencial, contrasena, que: 'Contraseña');
+    final List<int> maestra = await _exigir(
+      credencial,
+      contrasena,
+      que: 'Contraseña',
+    );
     final String codigo = _generarCodigo();
-    final Credencial nueva = await _nuevaCredencial(codigo, iteracionesCodigo);
+    final Credencial nueva = await _nuevaCredencial(
+      codigo,
+      iteracionesCodigo,
+      _abrirLlave(credencial, maestra),
+    );
     await _guardar(clavePreferenciaRecuperacion, nueva.codificar());
     _recuperacion = nueva;
     return CodigoRecuperacion.formatear(codigo);
