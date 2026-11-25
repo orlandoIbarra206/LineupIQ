@@ -803,6 +803,39 @@ void main() {
   });
 
   group('robo de base', () {
+    // Un Galaxy A55 mide 384 × 832 dp: la zona que se desplaza no alcanzaba a
+    // mostrar el botón debajo del diamante y nadie lo veía.
+    for (final Size tamano in const <Size>[Size(384, 832), Size(360, 640)]) {
+      testApp('el botón de robo y el de corregir se ven sin desplazar en '
+          '${tamano.width.toInt()} × ${tamano.height.toInt()}', (tester) async {
+        final BaseDeDatos db = await abrirApp(
+          tester,
+          conEquipo: true,
+          tamano: tamano,
+        );
+        await prepararJuego(tester, db);
+        await iniciarYAbrirCaptura(tester);
+
+        await anotar(tester, '1B'); // Ana en primera
+        await anotar(tester, '1B'); // Ana en segunda, Beto en primera
+
+        for (final String clave in <String>['robo', 'corregir']) {
+          final Finder boton = find.byKey(ValueKey<String>(clave));
+          expect(boton, findsOneWidget, reason: clave);
+          final Rect r = tester.getRect(boton);
+          expect(r.top, greaterThanOrEqualTo(0), reason: clave);
+          expect(r.bottom, lessThanOrEqualTo(tamano.height), reason: clave);
+          expect(r.left, greaterThanOrEqualTo(0), reason: clave);
+          expect(r.right, lessThanOrEqualTo(tamano.width), reason: clave);
+        }
+        // Se puede tocar tal cual, sin desplazar nada.
+        await tester.tap(find.byKey(const ValueKey<String>('robo')));
+        await esperarGuardado(tester);
+        expect(find.text('¿Quién intenta robar y qué pasó?'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
     Future<void> tocarRobo(WidgetTester tester) async {
       await tocarConScroll(tester, find.byKey(const ValueKey<String>('robo')));
       await esperarGuardado(tester);

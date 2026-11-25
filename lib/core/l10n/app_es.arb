@@ -277,6 +277,7 @@
   "baseEtiquetaTercera": "3.ª",
   "botonDeshacer": "Deshacer último turno",
   "botonCorregirCorredores": "Corregir corredores",
+  "botonCorregirCorto": "Corregir",
   "botonTerminarJuego": "Terminar juego",
   "accionSumarCarreraRival": "Sumar una carrera del rival",
   "accionQuitarCarreraRival": "Quitar una carrera del rival",

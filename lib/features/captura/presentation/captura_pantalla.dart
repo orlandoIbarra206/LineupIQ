@@ -249,45 +249,6 @@ class _Captura extends ConsumerWidget {
                                 semanticLabel: _descripcionBases(l10n),
                               ),
                             ),
-                            if (hayCorredoresQueCorregir || puedeRobar)
-                              Padding(
-                                padding: EdgeInsets.only(top: tokens.space.s8),
-                                child: Wrap(
-                                  alignment: WrapAlignment.center,
-                                  spacing: tokens.space.s8,
-                                  runSpacing: tokens.space.s8,
-                                  children: <Widget>[
-                                    if (puedeRobar)
-                                      LiqButton.secondary(
-                                        key: const ValueKey<String>('robo'),
-                                        label: l10n.botonRobo,
-                                        icon: Icons.directions_run,
-                                        expanded: false,
-                                        onPressed: bloqueado
-                                            ? null
-                                            : () => mostrarHojaRobo(
-                                                context,
-                                                vista: vista,
-                                                jugadores: jugadores,
-                                              ),
-                                      ),
-                                    if (hayCorredoresQueCorregir)
-                                      LiqButton.secondary(
-                                        key: const ValueKey<String>('corregir'),
-                                        label: l10n.botonCorregirCorredores,
-                                        icon: Icons.edit_outlined,
-                                        expanded: false,
-                                        onPressed: bloqueado
-                                            ? null
-                                            : () => mostrarHojaCorregir(
-                                                context,
-                                                vista: vista,
-                                                jugadores: jugadores,
-                                              ),
-                                      ),
-                                  ],
-                                ),
-                              ),
                             SizedBox(height: tokens.space.s16),
                             Text(
                               l10n.capturaAyudaResultados,
@@ -325,6 +286,50 @@ class _Captura extends ConsumerWidget {
                                 color: tokens.colors.dangerOnTint,
                               ),
                             ),
+                          ),
+                        ),
+                      // "Robo de base" y "Corregir" van fijos, encima de los
+                      // resultados: en un teléfono de poca altura, la zona que se
+                      // desplaza no alcanza a mostrarlos y nadie los encontraba.
+                      if (puedeRobar || hayCorredoresQueCorregir)
+                        Padding(
+                          padding: EdgeInsets.only(bottom: tokens.space.s8),
+                          child: Row(
+                            children: <Widget>[
+                              if (puedeRobar)
+                                Expanded(
+                                  child: LiqButton.secondary(
+                                    key: const ValueKey<String>('robo'),
+                                    label: l10n.botonRobo,
+                                    icon: Icons.directions_run,
+                                    onPressed: bloqueado
+                                        ? null
+                                        : () => mostrarHojaRobo(
+                                            context,
+                                            vista: vista,
+                                            jugadores: jugadores,
+                                          ),
+                                  ),
+                                ),
+                              if (puedeRobar && hayCorredoresQueCorregir)
+                                SizedBox(width: tokens.space.s8),
+                              if (hayCorredoresQueCorregir)
+                                Expanded(
+                                  child: LiqButton.secondary(
+                                    key: const ValueKey<String>('corregir'),
+                                    label: l10n.botonCorregirCorto,
+                                    semanticLabel: l10n.botonCorregirCorredores,
+                                    icon: Icons.edit_outlined,
+                                    onPressed: bloqueado
+                                        ? null
+                                        : () => mostrarHojaCorregir(
+                                            context,
+                                            vista: vista,
+                                            jugadores: jugadores,
+                                          ),
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
                       LiqResultGrid(

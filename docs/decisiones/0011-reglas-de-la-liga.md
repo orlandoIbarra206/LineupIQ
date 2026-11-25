@@ -48,7 +48,17 @@ Fastpitch de Slowpitch (hoy devuelve lo mismo para las dos).
 
 Un robo **no es un turno al bat**: el bateador sigue siendo el mismo y no cuenta
 como aparición al plato, AB ni AVG. Se anota con el botón **Robo de base**, que
-aparece solo si hay un corredor que pueda robar.
+aparece solo si hay un corredor que pueda robar. **Va fijo, encima de la
+cuadrícula de resultados** (junto a "Corregir", cuando también aplica).
+
+**Defecto encontrado en el teléfono real:** la primera versión ponía el botón
+debajo del diamante, en la zona que se desplaza. En el emulador (alto) se veía;
+en un Galaxy A55 (384 × 832 dp) la zona no alcanzaba y el botón quedaba fuera de
+la vista, así que no aparecía. Lo mismo le pasaba a "Corregir corredores" desde
+la 6e. Ahora los dos van fijos, y hay una prueba de pantalla a 384 × 832 y a
+360 × 640 que comprueba que se ven y se pueden tocar sin desplazar. Lección: un
+control que se usa en pleno juego no va en la zona que se desplaza, y conviene
+revisar el tamaño del teléfono real y no solo el del emulador.
 
 - **Cómo se anota:** el botón abre una hoja con los corredores que pueden robar
   y, para cada uno, **Robó** o **Out**. Un corredor puede robar si la base
