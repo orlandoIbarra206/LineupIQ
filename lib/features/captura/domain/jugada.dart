@@ -2,7 +2,9 @@ import '../../../core/domain/entidades.dart';
 import '../../../core/domain/enums.dart';
 
 /// Lo que ocurre en un turno al bat, ya resuelto: el destino de cada corredor
-/// y el bateador, y los totales que se derivan de ellos.
+/// y el bateador, y los totales que se derivan de ellos. En un robo de base
+/// ([TipoResultado.esRobo]) no hay bateador: [bateadorId] es el corredor y
+/// [movimientos] solo trae el suyo.
 final class Jugada {
   const Jugada({
     required this.resultado,

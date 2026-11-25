@@ -151,6 +151,38 @@ class CapturaAcciones extends Notifier<CapturaAccionEstado> {
     }
   }
 
+  /// Anota un robo de base de [corredorId]: llega a la base siguiente si
+  /// [exito], o es out si no. No es un turno al bat: el bateador sigue siendo
+  /// el mismo.
+  Future<void> registrarRobo(
+    String juegoId,
+    String corredorId, {
+    required bool exito,
+  }) async {
+    if (_ocupado) return;
+    state = const CapturaEnProceso();
+    final (JuegoRepositorio juegos, EventoRepositorio eventos) = _repos();
+    try {
+      final VistaCaptura vista = await _vistaFresca(juegoId, juegos, eventos);
+      final Jugada jugada = MaquinaJuego.resolverRobo(
+        vista.situacion,
+        exito ? TipoResultado.roboDeBase : TipoResultado.atrapadoRobando,
+        corredorId,
+      );
+      await _guardarTurno(
+        MaquinaJuego.construirEvento(
+          juegoId: juegoId,
+          mitad: vista.juego.nuestraMitad,
+          situacion: vista.situacion,
+          jugada: jugada,
+        ),
+        eventos,
+      );
+    } on Object {
+      if (ref.mounted) state = const CapturaConError(ErrorCaptura.general);
+    }
+  }
+
   /// Guarda el turno; si el almacenamiento falla lo conserva para reintentar.
   Future<void> _guardarTurno(
     NuevoEventoTurno evento,
@@ -205,7 +237,9 @@ class CapturaAcciones extends Notifier<CapturaAccionEstado> {
     try {
       final VistaCaptura vista = await _vistaFresca(juegoId, juegos, eventos);
       final EventoTurno? ultimo = vista.ultimoEvento;
-      if (ultimo == null) {
+      // Un robo no tiene corredores que corregir: se deshace y se vuelve a
+      // anotar.
+      if (ultimo == null || ultimo.resultado.esRobo) {
         if (ref.mounted) state = const CapturaInactiva();
         return false;
       }

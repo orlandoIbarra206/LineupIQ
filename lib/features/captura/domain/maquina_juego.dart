@@ -185,6 +185,9 @@ abstract final class MaquinaJuego {
         ...sacanAlMasAdelantado(),
         bateador(UbicacionCorredor.primera),
       ],
+      // Un robo no es un turno al bat: se resuelve con [resolverRobo].
+      TipoResultado.roboDeBase || TipoResultado.atrapadoRobando =>
+        throw ArgumentError('Un robo de base no es un turno al bat'),
     };
   }
 
@@ -205,6 +208,116 @@ abstract final class MaquinaJuego {
     TipoResultado.jugadaSeleccion => !situacion.bases.estaVacia,
     _ => true,
   };
+
+  // ---------------------------------------------------------------------
+  // Robos de base
+  // ---------------------------------------------------------------------
+
+  /// A dónde llega un corredor que roba desde [desde], o `null` si no puede
+  /// intentarlo: la base siguiente tiene que estar libre (con dos corredores se
+  /// anota primero el robo del que va adelante). Desde tercera se roba home.
+  static UbicacionCorredor? destinoDeRobo(
+    Bases bases,
+    UbicacionCorredor desde,
+  ) => switch (desde) {
+    UbicacionCorredor.primera =>
+      bases.segunda == null ? UbicacionCorredor.segunda : null,
+    UbicacionCorredor.segunda =>
+      bases.tercera == null ? UbicacionCorredor.tercera : null,
+    UbicacionCorredor.tercera => UbicacionCorredor.home,
+    _ => null,
+  };
+
+  /// Los corredores que pueden intentar robar ahora, de la base más adelantada
+  /// a la más atrasada.
+  static List<(UbicacionCorredor base, String jugadorId)> corredoresQueRoban(
+    SituacionJuego situacion,
+  ) => <(UbicacionCorredor, String)>[
+    for (final (UbicacionCorredor base, String id) in situacion.bases.ocupadas)
+      if (destinoDeRobo(situacion.bases, base) != null) (base, id),
+  ];
+
+  /// Resuelve un robo de [corredorId]: llega a la base siguiente
+  /// ([TipoResultado.roboDeBase]) o es out ([TipoResultado.atrapadoRobando]).
+  /// Los demás corredores se quedan donde están.
+  ///
+  /// Lanza [FallaRegla] si el corredor no está en base o la base siguiente está
+  /// ocupada.
+  static Jugada resolverRobo(
+    SituacionJuego situacion,
+    TipoResultado resultado,
+    String corredorId,
+  ) {
+    if (!resultado.esRobo) {
+      throw ArgumentError('$resultado no es un robo de base');
+    }
+    UbicacionCorredor? desde;
+    for (final (UbicacionCorredor base, String id)
+        in situacion.bases.ocupadas) {
+      if (id == corredorId) desde = base;
+    }
+    if (desde == null) throw const FallaRegla('El corredor no está en base');
+    final UbicacionCorredor? destino = destinoDeRobo(situacion.bases, desde);
+    if (destino == null) {
+      throw const FallaRegla('La base siguiente está ocupada');
+    }
+    return _construirRobo(
+      situacion,
+      resultado,
+      corredorId,
+      <MovimientoCorredor>[
+        MovimientoCorredor(
+          jugadorId: corredorId,
+          desde: desde,
+          hasta: resultado == TipoResultado.roboDeBase
+              ? destino
+              : UbicacionCorredor.out,
+        ),
+      ],
+    );
+  }
+
+  /// Comprueba que [movimientos] sean los de un robo posible y arma la jugada.
+  /// Sirve también al releer eventos guardados.
+  static Jugada _construirRobo(
+    SituacionJuego situacion,
+    TipoResultado resultado,
+    String corredorId,
+    List<MovimientoCorredor> movimientos,
+  ) {
+    if (movimientos.length != 1 || movimientos.single.jugadorId != corredorId) {
+      throw const FallaRegla(
+        'Un robo tiene exactamente el movimiento del corredor',
+      );
+    }
+    final MovimientoCorredor m = movimientos.single;
+    final bool estaAhi = situacion.bases.ocupadas.any(
+      ((UbicacionCorredor, String) c) => c.$1 == m.desde && c.$2 == corredorId,
+    );
+    if (!estaAhi) throw const FallaRegla('El corredor no estaba en esa base');
+    final UbicacionCorredor? destino = destinoDeRobo(situacion.bases, m.desde);
+    if (destino == null) {
+      throw const FallaRegla('La base siguiente está ocupada');
+    }
+    final UbicacionCorredor esperado = resultado == TipoResultado.roboDeBase
+        ? destino
+        : UbicacionCorredor.out;
+    if (m.hasta != esperado) {
+      throw const FallaRegla('El destino no corresponde al robo');
+    }
+    final int outs = m.hasta == UbicacionCorredor.out ? 1 : 0;
+    if (situacion.outs + outs > 3) {
+      throw const FallaRegla('La jugada pasa de tres outs en la mitad');
+    }
+    return Jugada(
+      resultado: resultado,
+      bateadorId: corredorId,
+      movimientos: List<MovimientoCorredor>.unmodifiable(movimientos),
+      outsGenerados: outs,
+      carrerasAnotadas: m.hasta == UbicacionCorredor.home ? 1 : 0,
+      carrerasImpulsadas: 0,
+    );
+  }
 
   /// Lugar en el recorrido: 0 cajón de bateo, 1 a 3 bases, 4 home.
   static int _rango(UbicacionCorredor u) => switch (u) {
@@ -409,25 +522,39 @@ abstract final class MaquinaJuego {
   static SituacionJuego aplicar(SituacionJuego situacion, Jugada jugada) {
     final int outs = situacion.outs + jugada.outsGenerados;
     final int carreras = situacion.carrerasNosotros + jugada.carrerasAnotadas;
+    // Un robo no es un turno al bat: el bateador sigue siendo el mismo (y, si
+    // el out al robar cierra la mitad, abre la siguiente).
+    final int turnos =
+        situacion.turnosAlBat + (jugada.resultado.esRobo ? 0 : 1);
 
     if (outs >= 3) {
       return SituacionJuego(
         entrada: situacion.entrada + 1,
-        turnosAlBat: situacion.turnosAlBat + 1,
+        turnosAlBat: turnos,
         carrerasNosotros: carreras,
       );
     }
     return SituacionJuego(
       entrada: situacion.entrada,
       outs: outs,
-      bases: Bases.desde(<UbicacionCorredor, String>{
-        for (final MovimientoCorredor m in jugada.movimientos)
-          if (_enBase(m.hasta)) m.hasta: m.jugadorId,
-      }),
-      turnosAlBat: situacion.turnosAlBat + 1,
+      bases: jugada.resultado.esRobo
+          ? _basesTrasRobo(situacion.bases, jugada.movimientos.single)
+          : Bases.desde(<UbicacionCorredor, String>{
+              for (final MovimientoCorredor m in jugada.movimientos)
+                if (_enBase(m.hasta)) m.hasta: m.jugadorId,
+            }),
+      turnosAlBat: turnos,
       carrerasNosotros: carreras,
     );
   }
+
+  /// Las bases después de un robo: solo se mueve el corredor del [robo].
+  static Bases _basesTrasRobo(Bases bases, MovimientoCorredor robo) =>
+      Bases.desde(<UbicacionCorredor, String>{
+        for (final (UbicacionCorredor base, String id) in bases.ocupadas)
+          if (id != robo.jugadorId) base: id,
+        if (_enBase(robo.hasta)) robo.hasta: robo.jugadorId,
+      });
 
   /// Situación después de un evento ya guardado. Los movimientos guardados son
   /// la fuente de verdad (un cambio futuro de reglas no reescribe el pasado).
@@ -441,13 +568,23 @@ abstract final class MaquinaJuego {
         '${situacion.entrada} con ${situacion.outs} outs',
       );
     }
-    _validarMovimientos(situacion, e.jugadorId, e.movimientos);
-    final Jugada jugada = _construirJugada(
-      situacion,
-      e.resultado,
-      e.jugadorId,
-      e.movimientos,
-    );
+    final Jugada jugada;
+    if (e.resultado.esRobo) {
+      jugada = _construirRobo(
+        situacion,
+        e.resultado,
+        e.jugadorId,
+        e.movimientos,
+      );
+    } else {
+      _validarMovimientos(situacion, e.jugadorId, e.movimientos);
+      jugada = _construirJugada(
+        situacion,
+        e.resultado,
+        e.jugadorId,
+        e.movimientos,
+      );
+    }
     if (jugada.outsGenerados != e.outsGenerados ||
         jugada.carrerasAnotadas != e.carrerasAnotadas) {
       throw FallaRegla(

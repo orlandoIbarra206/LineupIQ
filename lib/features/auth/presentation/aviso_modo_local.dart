@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../design_system/design_system.dart';
 
-/// El aviso permanente de que la cuenta es una demostración local: sin cuenta
-/// en la nube ni verificación. Va arriba de los campos de las dos pantallas de
-/// sesión, para que nadie crea que esto protege algo.
+/// El aviso de que la cuenta y los datos viven solo en este teléfono (sin nube)
+/// y de que, si se olvida la contraseña, solo sirve el código de recuperación.
+/// Va arriba de los campos de crear la cuenta.
 class AvisoModoLocal extends StatelessWidget {
   const AvisoModoLocal({super.key});
 

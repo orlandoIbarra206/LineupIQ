@@ -6,6 +6,7 @@ import '../../../app/proveedores.dart';
 import '../../../app/rutas.dart';
 import '../../../core/domain/entidades.dart';
 import '../../../core/domain/enums.dart';
+import '../../../core/domain/reglas_modalidad.dart';
 import '../../../core/errors/falla.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../design_system/design_system.dart';
@@ -16,6 +17,7 @@ import 'captura_acciones_view_model.dart';
 import 'captura_providers.dart';
 import 'corregir_jugada_hoja.dart';
 import 'etiquetas_captura.dart';
+import 'robo_hoja.dart';
 
 /// Captura en vivo: anota cada turno al bat con pocos toques. Todo se guarda
 /// al instante; no existe un botón de guardar.
@@ -146,8 +148,12 @@ class _Captura extends ConsumerWidget {
       vista.eventos.where((EventoTurno e) => e.jugadorId == bateadorId),
     );
 
+    // Un robo no tiene corredores que corregir: se deshace y se anota de nuevo.
     final bool hayCorredoresQueCorregir =
-        ultimo != null && vista.situacionAntesDelUltimo().bases.cantidad > 0;
+        ultimo != null &&
+        !ultimo.resultado.esRobo &&
+        vista.situacionAntesDelUltimo().bases.cantidad > 0;
+    final bool puedeRobar = vista.corredoresQueRoban.isNotEmpty;
 
     final String? errorGeneral = switch (estado) {
       CapturaConError() => l10n.errorAccionCaptura,
@@ -199,6 +205,15 @@ class _Captura extends ConsumerWidget {
                               onRival: (int delta) =>
                                   acciones.ajustarRival(vista.juego.id, delta),
                             ),
+                            if (vista.misericordia != null) ...<Widget>[
+                              SizedBox(height: tokens.space.s12),
+                              _AvisoMisericordia(
+                                misericordia: vista.misericordia!,
+                                onTerminar: bloqueado
+                                    ? null
+                                    : () => _terminar(context, ref),
+                              ),
+                            ],
                             SizedBox(height: tokens.space.s12),
                             _TarjetaBateador(
                               nombre: bateador?.nombre ?? '—',
@@ -234,25 +249,45 @@ class _Captura extends ConsumerWidget {
                                 semanticLabel: _descripcionBases(l10n),
                               ),
                             ),
-                            if (hayCorredoresQueCorregir) ...<Widget>[
-                              SizedBox(height: tokens.space.s8),
-                              Align(
-                                alignment: Alignment.center,
-                                child: LiqButton.secondary(
-                                  key: const ValueKey<String>('corregir'),
-                                  label: l10n.botonCorregirCorredores,
-                                  icon: Icons.edit_outlined,
-                                  expanded: false,
-                                  onPressed: bloqueado
-                                      ? null
-                                      : () => mostrarHojaCorregir(
-                                          context,
-                                          vista: vista,
-                                          jugadores: jugadores,
-                                        ),
+                            if (hayCorredoresQueCorregir || puedeRobar)
+                              Padding(
+                                padding: EdgeInsets.only(top: tokens.space.s8),
+                                child: Wrap(
+                                  alignment: WrapAlignment.center,
+                                  spacing: tokens.space.s8,
+                                  runSpacing: tokens.space.s8,
+                                  children: <Widget>[
+                                    if (puedeRobar)
+                                      LiqButton.secondary(
+                                        key: const ValueKey<String>('robo'),
+                                        label: l10n.botonRobo,
+                                        icon: Icons.directions_run,
+                                        expanded: false,
+                                        onPressed: bloqueado
+                                            ? null
+                                            : () => mostrarHojaRobo(
+                                                context,
+                                                vista: vista,
+                                                jugadores: jugadores,
+                                              ),
+                                      ),
+                                    if (hayCorredoresQueCorregir)
+                                      LiqButton.secondary(
+                                        key: const ValueKey<String>('corregir'),
+                                        label: l10n.botonCorregirCorredores,
+                                        icon: Icons.edit_outlined,
+                                        expanded: false,
+                                        onPressed: bloqueado
+                                            ? null
+                                            : () => mostrarHojaCorregir(
+                                                context,
+                                                vista: vista,
+                                                jugadores: jugadores,
+                                              ),
+                                      ),
+                                  ],
                                 ),
                               ),
-                            ],
                             SizedBox(height: tokens.space.s16),
                             Text(
                               l10n.capturaAyudaResultados,
@@ -298,7 +333,7 @@ class _Captura extends ConsumerWidget {
                           situacion: vista.situacion,
                         ),
                         enabled: !bloqueado,
-                        selectedIndex: ultimo == null
+                        selectedIndex: ultimo == null || ultimo.resultado.esRobo
                             ? null
                             : resultadosEnCuadricula.indexOf(ultimo.resultado),
                         onSelected: (int i) => acciones.registrar(
@@ -392,6 +427,79 @@ class _Cabecera extends ConsumerWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Aviso de que el marcador cumple la regla de misericordia de la liga. No
+/// obliga a nada: la persona decide si termina el juego o sigue.
+class _AvisoMisericordia extends StatelessWidget {
+  const _AvisoMisericordia({
+    required this.misericordia,
+    required this.onTerminar,
+  });
+
+  final Misericordia misericordia;
+  final VoidCallback? onTerminar;
+
+  @override
+  Widget build(BuildContext context) {
+    final LiqTokens tokens = context.liq;
+    final AppLocalizations l10n = context.l10n;
+    final String texto = misericordia.ganamos
+        ? l10n.capturaMisericordiaGanando(
+            misericordia.diferencia,
+            misericordia.entradas,
+          )
+        : l10n.capturaMisericordiaPerdiendo(
+            misericordia.diferencia,
+            misericordia.entradas,
+          );
+
+    return LiqCard(
+      key: const ValueKey<String>('aviso-misericordia'),
+      color: tokens.colors.accentTint,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Semantics(
+            container: true,
+            liveRegion: true,
+            label: '${l10n.capturaMisericordiaTitulo}. $texto',
+            excludeSemantics: true,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Icon(
+                  Icons.flag_outlined,
+                  size: 20,
+                  color: tokens.colors.accent,
+                ),
+                SizedBox(width: tokens.space.s12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        l10n.capturaMisericordiaTitulo,
+                        style: tokens.text.bodyStrong,
+                      ),
+                      SizedBox(height: tokens.space.s4),
+                      Text(texto, style: tokens.text.bodySmall),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(height: tokens.space.s12),
+          LiqButton.secondary(
+            key: const ValueKey<String>('terminar-por-misericordia'),
+            label: l10n.botonTerminarPorMisericordia,
+            onPressed: onTerminar,
+          ),
+        ],
+      ),
     );
   }
 }

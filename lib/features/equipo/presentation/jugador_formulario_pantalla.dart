@@ -3,9 +3,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/proveedores.dart';
 import '../../../app/rutas.dart';
 import '../../../core/domain/entidades.dart';
 import '../../../core/domain/enums.dart';
+import '../../../core/domain/reglas_modalidad.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../design_system/design_system.dart';
 import '../domain/validacion_jugador.dart';
@@ -65,6 +67,18 @@ class _FormularioState extends ConsumerState<_Formulario> {
     text: widget.inicial?.numero?.toString() ?? '',
   );
   late Posicion? _posicion = widget.inicial?.posicion;
+
+  /// Las posiciones que ofrece la liga (sin bateador designado). Si el jugador
+  /// ya tiene una que la liga no usa, se conserva para no perderla al editar.
+  List<Posicion> get _posiciones {
+    final TipoJuego tipo =
+        ref.watch(equipoActivoProvider).value?.tipoJuego ?? TipoJuego.slowpitch;
+    final List<Posicion> base = ReglasModalidad.de(tipo).posiciones;
+    final Posicion? actual = _posicion;
+    return actual == null || base.contains(actual)
+        ? base
+        : <Posicion>[...base, actual];
+  }
 
   /// Los errores aparecen al primer intento de guardar, y desde entonces se
   /// actualizan mientras la persona corrige.
@@ -225,7 +239,7 @@ class _FormularioState extends ConsumerState<_Formulario> {
                                   autovalidateMode: _autovalidar,
                                   onChanged: (Posicion p) => _posicion = p,
                                   opciones: <LiqOpcion<Posicion>>[
-                                    for (final Posicion p in Posicion.values)
+                                    for (final Posicion p in _posiciones)
                                       LiqOpcion<Posicion>(
                                         valor: p,
                                         etiqueta: l10n.etiquetaPosicion(p),

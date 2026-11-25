@@ -96,7 +96,8 @@ enum Mitad {
 }
 
 /// Resultado de un turno al bat: los ocho del diseño entregado y, desde la
-/// fase 6h, tres más.
+/// fase 6h, tres más. Desde la 6j también los dos de un corredor que intenta
+/// robar ([roboDeBase] y [atrapadoRobando]), que **no son turno al bat**.
 ///
 /// Los códigos son texto estable, así que añadir resultados no exige migrar la
 /// base de datos.
@@ -121,10 +122,21 @@ enum TipoResultado {
   /// Jugada de selección (FC, *fielder's choice*): el bateador llega a primera
   /// porque la defensa eligió sacar a otro corredor. Sí es turno oficial al bat
   /// y no es hit.
-  jugadaSeleccion('JUGADA_SELECCION');
+  jugadaSeleccion('JUGADA_SELECCION'),
+
+  /// Robo de base (SB): un corredor avanza una base por su cuenta. No es turno
+  /// al bat: el bateador sigue siendo el mismo y el evento es del corredor.
+  roboDeBase('ROBO_BASE'),
+
+  /// Out al intentar robar (CS): el corredor es out. Tampoco es turno al bat.
+  atrapadoRobando('ATRAPADO_ROBANDO');
 
   const TipoResultado(this.codigo);
   final String codigo;
+
+  /// Los robos no son turno al bat: no avanzan el orden, no cuentan como AB ni
+  /// como aparición al plato, y el jugador del evento es el corredor.
+  bool get esRobo => this == roboDeBase || this == atrapadoRobando;
 
   static TipoResultado deCodigo(String texto) =>
       _deCodigo(values, (TipoResultado v) => v.codigo, texto);

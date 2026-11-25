@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lineupiq/core/domain/entidades.dart';
 import 'package:lineupiq/core/domain/enums.dart';
+import 'package:lineupiq/core/domain/reglas_modalidad.dart';
 import 'package:lineupiq/core/errors/falla.dart';
+import 'package:lineupiq/features/captura/domain/marcador.dart';
 import 'package:lineupiq/features/captura/domain/situacion_juego.dart';
 import 'package:lineupiq/features/captura/domain/vista_captura.dart';
 
@@ -189,5 +191,78 @@ void main() {
       ),
       throwsA(isA<FallaRegla>()),
     );
+  });
+
+  group('misericordia', () {
+    VistaCaptura conMarcador({
+      required int entrada,
+      required int nosotros,
+      required int rival,
+      bool somosLocales = true,
+    }) => VistaCaptura(
+      juego: juegoDe(somosLocales: somosLocales),
+      orden: orden,
+      eventos: const <EventoTurno>[],
+      carrerasRival: const <CarreraRival>[],
+      situacion: SituacionJuego(entrada: entrada),
+      marcador: Marcador(
+        nosotros: nosotros,
+        rival: rival,
+        nosotrosPorEntrada: const <int, int>{},
+        rivalPorEntrada: const <int, int>{},
+      ),
+    );
+
+    test('las entradas completas son las anteriores a la actual', () {
+      expect(
+        conMarcador(entrada: 1, nosotros: 0, rival: 0).entradasCompletas,
+        0,
+      );
+      expect(
+        conMarcador(entrada: 4, nosotros: 0, rival: 0).entradasCompletas,
+        3,
+      );
+    });
+
+    test('15 carreras de diferencia tras la 3.ª entrada avisan', () {
+      final Misericordia? m = conMarcador(
+        entrada: 4,
+        nosotros: 1,
+        rival: 16,
+      ).misericordia;
+
+      expect(m, isNotNull);
+      expect(m!.ganamos, isFalse);
+      expect(m.diferencia, 15);
+      expect(m.entradas, 3);
+    });
+
+    test('con 14, o antes de la 3.ª entrada, no avisa', () {
+      expect(
+        conMarcador(entrada: 4, nosotros: 1, rival: 15).misericordia,
+        isNull,
+      );
+      expect(
+        conMarcador(entrada: 3, nosotros: 0, rival: 20).misericordia,
+        isNull,
+      );
+    });
+
+    test('tras la 5.ª entrada bastan 10, y a nuestro favor también avisa', () {
+      final Misericordia? m = conMarcador(
+        entrada: 6,
+        nosotros: 14,
+        rival: 4,
+        somosLocales: false,
+      ).misericordia;
+
+      expect(m, isNotNull);
+      expect(m!.ganamos, isTrue);
+      expect(m.entradas, 5);
+      expect(
+        conMarcador(entrada: 5, nosotros: 14, rival: 4).misericordia,
+        isNull,
+      );
+    });
   });
 }

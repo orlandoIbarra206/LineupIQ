@@ -1,4 +1,5 @@
 ﻿import 'enums.dart';
+import 'reglas_modalidad.dart';
 
 /// Genera identificadores únicos (UUID). Se inyecta para poder fijarlos en
 /// las pruebas.
@@ -63,8 +64,8 @@ final class NuevoJuego {
     this.temporadaId,
     this.lugar,
     this.somosLocales = true,
-    this.entradasProgramadas = 7,
-    this.bateadoresEnOrden = 9,
+    this.entradasProgramadas = entradasPorOmision,
+    this.bateadoresEnOrden = bateadoresPorOmision,
   });
 
   final String equipoId;

@@ -284,7 +284,7 @@ void main() {
       final Juego j = await crearJuego(e.id);
       expect(j.estado, EstadoJuego.programado);
       expect(j.entradasProgramadas, 7);
-      expect(j.bateadoresEnOrden, 9);
+      expect(j.bateadoresEnOrden, 10);
       expect(j.somosLocales, isTrue);
       expect(j.nuestraMitad, Mitad.baja);
       expect(j.iniciadoEn, isNull);
@@ -618,7 +618,7 @@ void main() {
       await expectLater(
         juegos.guardarAlineacion(
           j.id,
-          List<String>.generate(10, (int i) => 'jugador-$i'),
+          List<String>.generate(11, (int i) => 'jugador-$i'),
         ),
         throwsA(isA<FallaValidacion>()),
       );

@@ -7,6 +7,7 @@ import '../../../app/proveedores.dart';
 import '../../../app/rutas.dart';
 import '../../../core/domain/entidades.dart';
 import '../../../core/domain/enums.dart';
+import '../../../core/domain/reglas_modalidad.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../design_system/design_system.dart';
 import '../../equipo/presentation/jugadores_providers.dart';
@@ -112,11 +113,16 @@ class _FormularioState extends ConsumerState<_Formulario> {
   late final TextEditingController _lugar = TextEditingController(
     text: widget.inicial?.lugar ?? '',
   );
+  // Un juego nuevo parte con las reglas de la liga para su modalidad (7 entradas
+  // y 10 bateadores); uno existente, con lo que se guardó.
+  late final ReglasModalidad _reglas = ReglasModalidad.de(
+    widget.inicial?.tipoJuego ?? widget.equipo.tipoJuego,
+  );
   late final TextEditingController _entradas = TextEditingController(
-    text: '${widget.inicial?.entradasProgramadas ?? 7}',
+    text: '${widget.inicial?.entradasProgramadas ?? _reglas.entradas}',
   );
   late final TextEditingController _bateadores = TextEditingController(
-    text: '${widget.inicial?.bateadoresEnOrden ?? 9}',
+    text: '${widget.inicial?.bateadoresEnOrden ?? _reglas.bateadoresEnOrden}',
   );
 
   late DateTime _fecha = _inicialFecha();
@@ -194,7 +200,7 @@ class _FormularioState extends ConsumerState<_Formulario> {
   int get _maximoBateadores =>
       ValidacionJuego.bateadoresValidos(_bateadores.text)
       ? ValidacionJuego.entero(_bateadores.text)
-      : 9;
+      : _reglas.bateadoresEnOrden;
 
   Future<void> _elegirFecha() async {
     _soltarFoco();

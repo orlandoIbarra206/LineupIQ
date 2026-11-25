@@ -45,6 +45,9 @@ String notaBoxScore(AppLocalizations l10n, DatosBoxScore datos) {
       l10n.boxScoreNotaGolpeados(nombres(datos.golpeados)),
     if (datos.elevadosSacrificio.isNotEmpty)
       l10n.boxScoreNotaSacrificios(nombres(datos.elevadosSacrificio)),
+    if (datos.robos.isNotEmpty) l10n.boxScoreNotaRobos(nombres(datos.robos)),
+    if (datos.atrapadosRobando.isNotEmpty)
+      l10n.boxScoreNotaAtrapados(nombres(datos.atrapadosRobando)),
   ].join(' · ');
 }
 

@@ -19,6 +19,8 @@ extension EtiquetasCaptura on AppLocalizations {
     TipoResultado.bateadorGolpeado => resultadoCodigoBateadorGolpeado,
     TipoResultado.elevadoSacrificio => resultadoCodigoElevadoSacrificio,
     TipoResultado.jugadaSeleccion => resultadoCodigoJugadaSeleccion,
+    TipoResultado.roboDeBase => resultadoCodigoRoboDeBase,
+    TipoResultado.atrapadoRobando => resultadoCodigoAtrapadoRobando,
   };
 
   /// Nombre completo del resultado, para el lector de pantalla y los avisos.
@@ -34,6 +36,8 @@ extension EtiquetasCaptura on AppLocalizations {
     TipoResultado.bateadorGolpeado => resultadoNombreBateadorGolpeado,
     TipoResultado.elevadoSacrificio => resultadoNombreElevadoSacrificio,
     TipoResultado.jugadaSeleccion => resultadoNombreJugadaSeleccion,
+    TipoResultado.roboDeBase => resultadoNombreRoboDeBase,
+    TipoResultado.atrapadoRobando => resultadoNombreAtrapadoRobando,
   };
 
   /// Qué le falta a la situación para poder anotar [r], para el lector de

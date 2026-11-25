@@ -21,6 +21,8 @@ final class EstadisticasResumen {
     this.elevadosSacrificio = 0,
     this.jugadasSeleccion = 0,
     this.carrerasImpulsadas = 0,
+    this.robos = 0,
+    this.atrapadoRobando = 0,
   });
 
   /// Apariciones al plato (todos los eventos).
@@ -43,6 +45,13 @@ final class EstadisticasResumen {
   /// Jugadas de selección (FC). Cuentan como turno oficial al bat.
   final int jugadasSeleccion;
   final int carrerasImpulsadas;
+
+  /// Bases robadas (SB). Un robo no es turno al bat: no entra en [turnos] ni en
+  /// [alBat].
+  final int robos;
+
+  /// Veces que fue out al intentar robar (CS). Tampoco es turno al bat.
+  final int atrapadoRobando;
 
   /// Turnos oficiales al bat (AB): todo menos la base por bolas, el bateador
   /// golpeado y el elevado de sacrificio. Un error y una jugada de selección
@@ -95,8 +104,15 @@ final class CalculadoraEstadisticas {
     int sacrificios = 0;
     int selecciones = 0;
     int impulsadas = 0;
+    int robos = 0;
+    int atrapados = 0;
 
     for (final EventoTurno e in eventos) {
+      // Los robos no son turno al bat: se cuentan aparte y no tocan AB ni AVG.
+      if (e.resultado.esRobo) {
+        e.resultado == TipoResultado.roboDeBase ? robos++ : atrapados++;
+        continue;
+      }
       turnos++;
       impulsadas += e.carrerasImpulsadas;
       switch (e.resultado) {
@@ -122,6 +138,8 @@ final class CalculadoraEstadisticas {
           sacrificios++;
         case TipoResultado.jugadaSeleccion:
           selecciones++;
+        case TipoResultado.roboDeBase || TipoResultado.atrapadoRobando:
+          break; // ya contados arriba
       }
     }
 
@@ -139,6 +157,8 @@ final class CalculadoraEstadisticas {
       elevadosSacrificio: sacrificios,
       jugadasSeleccion: selecciones,
       carrerasImpulsadas: impulsadas,
+      robos: robos,
+      atrapadoRobando: atrapados,
     );
   }
 

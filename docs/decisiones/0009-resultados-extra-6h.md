@@ -82,11 +82,9 @@ cuadrícula (los ocho de siempre no cambian de lugar):
 
 ## Pendiente de confirmar
 
-- **Reglas por modalidad.** Hace falta saber qué cambia en tu liga entre
-  Fastpitch y Slowpitch (número de entradas por defecto, bateadores en el
-  orden por defecto, bateador designado, robos, misericordia). Hoy el
-  valor por defecto de un juego nuevo es el mismo (7 entradas, 9 bateadores) y
-  se cambia por juego.
+- **Reglas por modalidad: respondidas y aplicadas en `0011`** (7 entradas, 10
+  bateadores, sin bateador designado, con robos y misericordia de 15 carreras en
+  la 3.ª entrada y de 10 en la 5.ª). Los robos se anotan desde la 6j (ver `0011`).
 - **Reglas de las decisiones 2 a 5** (SF con carrera, FC con tercer out,
   qué sale por defecto): son propuestas; la liga puede anotarlas distinto.
 - **UML entregado.** El diagrama entregado no está en el repositorio; hay que

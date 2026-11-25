@@ -308,7 +308,9 @@ void main() {
       int comprobadas = 0;
       int noDisponibles = 0;
       for (int mascara = 0; mascara < 8; mascara++) {
-        for (final TipoResultado r in TipoResultado.values) {
+        for (final TipoResultado r in TipoResultado.values.where(
+          (TipoResultado t) => !t.esRobo,
+        )) {
           for (int outs = 0; outs <= 2; outs++) {
             final SituacionJuego s = sit(
               outs: outs,

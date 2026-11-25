@@ -181,7 +181,7 @@ void main() {
       expect(juegos.single.tipoJuego, 'SLOWPITCH'); // la del equipo
       expect(juegos.single.somosLocales, isTrue);
       expect(juegos.single.entradasProgramadas, 7);
-      expect(juegos.single.bateadoresEnOrden, 9);
+      expect(juegos.single.bateadoresEnOrden, 10);
       expect(juegos.single.temporadaId, isNotNull);
 
       final List<TemporadaFila> temporadas = (await tester.runAsync(
@@ -385,12 +385,12 @@ void main() {
       await tester.enterText(find.byKey(campoRival), 'Cuervos');
       await abrirOrden(tester);
 
-      expect(find.text('EN EL ORDEN (0/9)'), findsOneWidget);
+      expect(find.text('EN EL ORDEN (0/10)'), findsOneWidget);
       expect(find.text('Aún no hay bateadores en el orden.'), findsOneWidget);
 
       await tester.tap(find.byKey(const ValueKey<String>('agregar-a-todos')));
       await tester.pumpAndSettle();
-      expect(find.text('EN EL ORDEN (2/9)'), findsOneWidget);
+      expect(find.text('EN EL ORDEN (2/10)'), findsOneWidget);
       expect(
         find.text('No hay más jugadores presentes para agregar.'),
         findsOneWidget,
@@ -449,7 +449,7 @@ void main() {
 
       await tester.tap(find.byKey(ValueKey<String>('disponible-${ana.id}')));
       await tester.pumpAndSettle();
-      expect(find.text('EN EL ORDEN (1/9)'), findsOneWidget);
+      expect(find.text('EN EL ORDEN (1/10)'), findsOneWidget);
       expect(
         find.byKey(ValueKey<String>('disponible-${ana.id}')),
         findsNothing,
@@ -457,7 +457,7 @@ void main() {
 
       await tester.tap(find.bySemanticsLabel(RegExp('Quitar del orden')).first);
       await tester.pumpAndSettle();
-      expect(find.text('EN EL ORDEN (0/9)'), findsOneWidget);
+      expect(find.text('EN EL ORDEN (0/10)'), findsOneWidget);
       expect(
         find.byKey(ValueKey<String>('disponible-${ana.id}')),
         findsOneWidget,

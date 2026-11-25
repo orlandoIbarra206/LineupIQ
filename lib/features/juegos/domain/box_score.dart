@@ -73,6 +73,8 @@ final class DatosBoxScore {
     required this.sinTurnos,
     this.golpeados = const <VecesDeJugador>[],
     this.elevadosSacrificio = const <VecesDeJugador>[],
+    this.robos = const <VecesDeJugador>[],
+    this.atrapadosRobando = const <VecesDeJugador>[],
   });
 
   final Juego juego;
@@ -106,6 +108,13 @@ final class DatosBoxScore {
 
   /// Quiénes conectaron un elevado de sacrificio (SF) y cuántas veces.
   final List<VecesDeJugador> elevadosSacrificio;
+
+  /// Quiénes robaron base (SB) y cuántas veces. Un robo no es turno al bat: sin
+  /// esta nota no se vería en la tabla.
+  final List<VecesDeJugador> robos;
+
+  /// Quiénes fueron out al intentar robar (CS) y cuántas veces.
+  final List<VecesDeJugador> atrapadosRobando;
 
   int get nosotros => marcador.nosotros;
   int get rival => marcador.rival;
@@ -207,5 +216,7 @@ DatosBoxScore construirBoxScore({
     elevadosSacrificio: quienes(
       (EstadisticasResumen r) => r.elevadosSacrificio,
     ),
+    robos: quienes((EstadisticasResumen r) => r.robos),
+    atrapadosRobando: quienes((EstadisticasResumen r) => r.atrapadoRobando),
   );
 }

@@ -1,4 +1,6 @@
 import '../../../core/domain/entidades.dart';
+import '../../../core/domain/enums.dart';
+import '../../../core/domain/reglas_modalidad.dart';
 import '../../../core/errors/falla.dart';
 import 'maquina_juego.dart';
 import 'marcador.dart';
@@ -44,6 +46,29 @@ final class VistaCaptura {
   /// nuestra primera entrada todavía no ha bateado (0).
   int get entradaRival =>
       juego.somosLocales ? situacion.entrada : situacion.entrada - 1;
+
+  /// Quiénes pueden intentar robar ahora: vacío si la liga no permite robos o
+  /// si ningún corredor tiene la base siguiente libre.
+  List<(UbicacionCorredor base, String jugadorId)> get corredoresQueRoban =>
+      ReglasModalidad.de(juego.tipoJuego).permiteRobos
+      ? MaquinaJuego.corredoresQueRoban(situacion)
+      : const <(UbicacionCorredor, String)>[];
+
+  /// Entradas completas (las dos mitades jugadas) hasta ahora. Como solo se
+  /// anota nuestra mitad, la entrada anterior a la actual ya terminó. Si somos
+  /// visitantes, la mitad del rival de la entrada que acaba de terminar puede
+  /// estar todavía en juego: el aviso de misericordia es una sugerencia que la
+  /// persona confirma al terminar el juego.
+  int get entradasCompletas => situacion.entrada - 1;
+
+  /// La regla de misericordia de la liga, si el marcador ya la cumple: el juego
+  /// puede terminar. Es un aviso, no obliga a nada.
+  Misericordia? get misericordia =>
+      ReglasModalidad.de(juego.tipoJuego).misericordiaCumplida(
+        entradasCompletas: entradasCompletas,
+        nosotros: marcador.nosotros,
+        rival: marcador.rival,
+      );
 
   /// Se pueden anotar carreras del rival solo si ya bateó alguna vez.
   bool get puedeAjustarRival => entradaRival >= 1;

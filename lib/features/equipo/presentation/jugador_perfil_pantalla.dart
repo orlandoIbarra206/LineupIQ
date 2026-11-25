@@ -226,6 +226,24 @@ class _Perfil extends ConsumerWidget {
         ),
         numero('k', l10n.colPonches, l10n.perfilNumeroPonches, r.ponches),
       ]),
+      // Los robos solo se muestran si el jugador los intentó.
+      if (r.robos + r.atrapadoRobando > 0) ...<Widget>[
+        SizedBox(height: tokens.space.s8),
+        fila(<Widget>[
+          numero(
+            'sb',
+            l10n.resultadoCodigoRoboDeBase,
+            l10n.perfilNumeroRobos,
+            r.robos,
+          ),
+          numero(
+            'cs',
+            l10n.resultadoCodigoAtrapadoRobando,
+            l10n.perfilNumeroAtrapados,
+            r.atrapadoRobando,
+          ),
+        ]),
+      ],
     ];
   }
 }

@@ -309,6 +309,8 @@
   "resultadoCodigoBateadorGolpeado": "HBP",
   "resultadoCodigoElevadoSacrificio": "SF",
   "resultadoCodigoJugadaSeleccion": "FC",
+  "resultadoCodigoRoboDeBase": "SB",
+  "resultadoCodigoAtrapadoRobando": "CS",
   "resultadoNombreSencillo": "Sencillo",
   "resultadoNombreDoble": "Doble",
   "resultadoNombreTriple": "Triple",
@@ -320,6 +322,8 @@
   "resultadoNombreBateadorGolpeado": "Bateador golpeado",
   "resultadoNombreElevadoSacrificio": "Elevado de sacrificio",
   "resultadoNombreJugadaSeleccion": "Jugada de selección",
+  "resultadoNombreRoboDeBase": "Robo de base",
+  "resultadoNombreAtrapadoRobando": "Out al intentar robar",
   "resultadoNoDisponibleElevadoSacrificio": "Elevado de sacrificio, no disponible: necesita un corredor en tercera y menos de dos outs",
   "resultadoNoDisponibleJugadaSeleccion": "Jugada de selección, no disponible: necesita al menos un corredor en base",
   "boxScoreNotaGolpeados": "Golpeados (HBP): {nombres}",
@@ -330,6 +334,18 @@
   },
   "boxScoreNotaSacrificios": "Elevados de sacrificio (SF): {nombres}",
   "@boxScoreNotaSacrificios": {
+    "placeholders": {
+      "nombres": { "type": "String" }
+    }
+  },
+  "boxScoreNotaRobos": "Bases robadas (SB): {nombres}",
+  "@boxScoreNotaRobos": {
+    "placeholders": {
+      "nombres": { "type": "String" }
+    }
+  },
+  "boxScoreNotaAtrapados": "Out al robar (CS): {nombres}",
+  "@boxScoreNotaAtrapados": {
     "placeholders": {
       "nombres": { "type": "String" }
     }
@@ -379,6 +395,40 @@
   },
   "botonConfirmarTerminar": "Sí, terminar",
   "botonSeguirJugando": "Seguir jugando",
+  "botonRobo": "Robo de base",
+  "roboTitulo": "Robo de base",
+  "roboSubtitulo": "¿Quién intenta robar y qué pasó?",
+  "roboAyuda": "Solo puede robar el corredor con la base siguiente libre. Si hay dos corredores, anota primero al que va adelante.",
+  "botonRoboExito": "Robó",
+  "botonRoboOut": "Out",
+  "roboExitoSemantica": "{jugador} robó la base",
+  "@roboExitoSemantica": {
+    "placeholders": {
+      "jugador": { "type": "String" }
+    }
+  },
+  "roboOutSemantica": "{jugador} fue out al intentar robar",
+  "@roboOutSemantica": {
+    "placeholders": {
+      "jugador": { "type": "String" }
+    }
+  },
+  "capturaMisericordiaTitulo": "Regla de misericordia",
+  "capturaMisericordiaGanando": "Van ganando por {diferencia} carreras con {entradas} entradas completas: el juego puede terminar por misericordia.",
+  "@capturaMisericordiaGanando": {
+    "placeholders": {
+      "diferencia": { "type": "int" },
+      "entradas": { "type": "int" }
+    }
+  },
+  "capturaMisericordiaPerdiendo": "Van perdiendo por {diferencia} carreras con {entradas} entradas completas: el juego puede terminar por misericordia.",
+  "@capturaMisericordiaPerdiendo": {
+    "placeholders": {
+      "diferencia": { "type": "int" },
+      "entradas": { "type": "int" }
+    }
+  },
+  "botonTerminarPorMisericordia": "Terminar por misericordia",
 
   "resultadoGanado": "Ganado",
   "resultadoPerdido": "Perdido",
@@ -498,6 +548,8 @@
   "perfilNumeroImpulsadas": "Carreras impulsadas",
   "perfilNumeroBases": "Bases por bolas",
   "perfilNumeroPonches": "Ponches",
+  "perfilNumeroRobos": "Bases robadas",
+  "perfilNumeroAtrapados": "Out al robar",
   "botonEditarJugador": "Editar jugador",
   "statsAvgFilaSemantica": "AVG {avg}",
   "@statsAvgFilaSemantica": {

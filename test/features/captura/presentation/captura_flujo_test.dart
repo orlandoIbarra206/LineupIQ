@@ -746,4 +746,101 @@ void main() {
       },
     );
   });
+
+  group('regla de misericordia', () {
+    /// Un juego en curso con tres entradas completas (nueve outs) y [rival]
+    /// carreras del rival en la primera.
+    Future<void> abrirConRival(WidgetTester tester, int rival) async {
+      final BaseDeDatos db = await abrirApp(tester, conEquipo: true);
+      final (Jugador ana, _, Juego juego) = await prepararJuego(
+        tester,
+        db,
+        estado: EstadoJuego.enCurso,
+      );
+      await sembrarTurnos(
+        tester,
+        db,
+        juego,
+        <(String, TipoResultado)>[
+          for (int i = 0; i < 9; i++) (ana.id, TipoResultado.out),
+        ],
+        carrerasRival: <int>[rival],
+      );
+      await irAlDetalle(tester);
+      await tocarClave(tester, 'continuar-captura');
+    }
+
+    testApp(
+      '15 carreras de diferencia tras la 3.ª entrada avisa y deja terminar',
+      (tester) async {
+        await abrirConRival(tester, 15);
+
+        expect(
+          find.byKey(const ValueKey<String>('aviso-misericordia')),
+          findsOneWidget,
+        );
+        expect(
+          find.textContaining(
+            'Van perdiendo por 15 carreras con 3 entradas completas',
+          ),
+          findsOneWidget,
+        );
+
+        await tocarClave(tester, 'terminar-por-misericordia');
+        expect(find.text('¿Terminar el juego?'), findsOneWidget);
+        expect(find.textContaining('0 a 15'), findsOneWidget);
+      },
+    );
+
+    testApp('con una carrera menos no hay aviso', (tester) async {
+      await abrirConRival(tester, 14);
+
+      expect(
+        find.byKey(const ValueKey<String>('aviso-misericordia')),
+        findsNothing,
+      );
+    });
+  });
+
+  group('robo de base', () {
+    Future<void> tocarRobo(WidgetTester tester) async {
+      await tocarConScroll(tester, find.byKey(const ValueKey<String>('robo')));
+      await esperarGuardado(tester);
+    }
+
+    testApp(
+      'sin corredores no hay robo; con uno, se anota sin gastar el turno',
+      (tester) async {
+        final BaseDeDatos db = await abrirApp(tester, conEquipo: true);
+        final (Jugador ana, _, _) = await prepararJuego(tester, db);
+        await iniciarYAbrirCaptura(tester);
+
+        expect(find.byKey(const ValueKey<String>('robo')), findsNothing);
+
+        await anotar(tester, '1B'); // Ana llega a primera; ahora batea Beto
+        expect(find.text('Beto Ejemplo'), findsOneWidget);
+        await tocarRobo(tester);
+        expect(find.text('¿Quién intenta robar y qué pasó?'), findsOneWidget);
+        await tocarClave(tester, 'robo-ok-${ana.id}');
+
+        // Sigue bateando Beto: un robo no es un turno al bat.
+        expect(find.text('Beto Ejemplo'), findsOneWidget);
+        expect(
+          find.text('Último turno: Robo de base de Ana Ejemplo'),
+          findsOneWidget,
+        );
+        // Un robo no se corrige: se deshace.
+        expect(find.byKey(const ValueKey<String>('corregir')), findsNothing);
+
+        // Ana, ya en segunda, puede robar tercera y ser out: cuenta un out.
+        await tocarRobo(tester);
+        await tocarClave(tester, 'robo-out-${ana.id}');
+        expect(find.byKey(const ValueKey<String>('robo')), findsNothing);
+        expect(find.text('Beto Ejemplo'), findsOneWidget);
+
+        await tocarClave(tester, 'deshacer'); // quita el out al robar
+        expect(find.byKey(const ValueKey<String>('robo')), findsOneWidget);
+      },
+    );
+  });
 }
