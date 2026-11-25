@@ -86,8 +86,12 @@ class _BloqueoPantallaState extends ConsumerState<BloqueoPantalla> {
     final bool enProceso = estado is EntrarEnProceso;
     _sincronizarReloj(enEspera: enEspera);
 
+    final bool entradaRapida = acceso is Bloqueada && acceso.entradaRapida;
+
     final String? mensaje = enEspera
         ? l10n.errorEsperar(formatoEspera(espera.difference(ahora)))
+        : estado is EntrarConError && estado.porDispositivo
+        ? l10n.errorEntradaRapida
         : estado is EntrarConError
         ? mensajeDeAcceso(l10n, estado.falla, ahora) ?? l10n.errorIniciarSesion
         : null;
@@ -181,6 +185,19 @@ class _BloqueoPantallaState extends ConsumerState<BloqueoPantalla> {
                           label: l10n.botonEntrar,
                           onPressed: enProceso || enEspera ? null : _entrar,
                         ),
+                        if (entradaRapida) ...<Widget>[
+                          SizedBox(height: tokens.space.s12),
+                          LiqButton.secondary(
+                            key: const ValueKey<String>('entrar-con-pin'),
+                            label: l10n.botonEntrarConPin,
+                            icon: Icons.fingerprint,
+                            onPressed: enProceso
+                                ? null
+                                : () => ref
+                                      .read(entrarProvider.notifier)
+                                      .entrarConDispositivo(),
+                          ),
+                        ],
                         SizedBox(height: tokens.space.s12),
                         LiqButton.secondary(
                           key: const ValueKey<String>('olvide-contrasena'),

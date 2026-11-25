@@ -67,7 +67,7 @@ nombre y la modalidad del equipo desde Ajustes).
 | Código de recuperación | 16 símbolos de un alfabeto de 32 sin `0 O 1 I` = 80 bits al azar (`Random.secure`). Solo se guarda su hash, con 10 000 iteraciones: con tanta entropía no necesita más. |
 | Intentos | Un solo contador para la contraseña y el código. Durante una espera ni siquiera se calcula el hash. |
 | Sesión | **Solo en memoria**: no hay "recuérdame". Un valor raro guardado en el bloqueo automático cae a los 5 minutos, nunca a "sin bloqueo". |
-| Paquetes | **Ninguno nuevo.** `crypto` (oficial de Dart), `sqlite3`, `path` y `path_provider` ya venían en el árbol como dependencias transitivas; ahora se declaran directas. |
+| Paquetes | Cuenta y cifrado: **ninguno nuevo** (`crypto`, `sqlite3`, `path` y `path_provider` ya venían como dependencias transitivas; ahora se declaran directas). Entrada rápida con el PIN: `flutter_secure_storage` (ver su sección). |
 | Abstracción | `AutenticacionRepositorio` (dominio) y `RepositorioAutenticacionLocal`. Con cuentas en la nube se escribe otra implementación y se cambia una línea. |
 
 ## Base de datos cifrada (añadido en una segunda pasada de la fase)
@@ -87,6 +87,27 @@ contraseña es parte de la llave**.
 | Crear la cuenta | Primero se guarda todo (la llave envuelta), después se cifra **en su sitio** la base abierta (`PRAGMA hexrekey`); si eso falla se deshace la cuenta. Si la app se cierra entre las dos cosas, al abrir con la llave la base en claro se cifra sola (`prepararArchivoCifrado`): no se pierde nada. |
 | Datos que ya existían | Quien tenía equipo y jugadores de una versión sin contraseña ve "Protege tu equipo", crea la cuenta y **sus datos se cifran sin perderse**. |
 | Si no cifra | Si alguna compilación usara SQLite normal, `PRAGMA hexkey` no haría nada y la base quedaría en claro sin avisar. Antes de cifrar o abrir se comprueba que la librería sea la que cifra y, si no, **se detiene todo** con un error. |
+
+## Entrada rápida con el PIN del teléfono (tercera pasada)
+
+Pedido por el usuario ("estaría bien que se haga con el pin del celular"): entrar
+sin escribir la contraseña de la app. **Es una segunda puerta a la misma llave, no
+un reemplazo**: la contraseña sigue sirviendo, sigue siendo lo que se pide para
+activarla y lo único que sirve junto con el código de recuperación.
+
+| Pieza | Decisión |
+|---|---|
+| Paquete | **Uno nuevo: `flutter_secure_storage`** (11.x). Se probó primero con `local_auth` y se descartó: solo identifica a la persona, no protege una llave; `flutter_secure_storage` ya crea la llave en el Keystore con la exigencia del PIN y no hace falta más. |
+| Cómo se protege | Una llave AES del Keystore (en el hardware seguro si el teléfono lo tiene) **que exige identificarse ante el sistema en cada uso** (PIN, patrón, contraseña o huella). Con ella se guarda la llave de la base. Sin el PIN ni la app puede leerla. `requireBiometricsPerOperation` va activo: sin él el plugin desbloquea una vez por arranque y deja de pedir el PIN mientras la app siga abierta. |
+| Activarla | Ajustes → Seguridad → "Entrada rápida": pide la contraseña (verifica y saca la llave) y luego el PIN del teléfono, que confirma que funciona. Se guarda solo una marca (`acceso.rapida`) en `acceso.json`. |
+| Usarla | Si está activa, la pantalla de bloqueo muestra "Entrar con el PIN del teléfono" (la contraseña queda arriba, sin cambios). Si la persona cancela el cuadro del sistema no pasa nada. |
+| Intentos | Los fallos de la contraseña no cuentan aquí: el teléfono lleva su propia cuenta del PIN. |
+| Si se pierde | Android invalida la llave si se quita el bloqueo de pantalla o se agrega una huella; también si se restaura un respaldo en otro teléfono. La app lo detecta, **apaga la entrada rápida sola**, avisa y pide la contraseña. `resetOnError` va apagado para que cancelar el PIN nunca borre la llave. |
+| Requisitos | Android 9 o más y un bloqueo de pantalla. Si no, se explica en la pantalla en vez de fallar en silencio. |
+
+**Qué cambia en lo que protege:** quien conozca el PIN del teléfono puede abrir
+LineupIQ cuando la entrada rápida está activa. Se dice en la pantalla donde se
+activa. Quien no quiera esa puerta, no la activa (viene apagada).
 
 ## Lo que la contraseña protege y lo que no
 
@@ -149,9 +170,10 @@ puede adivinarla a mano (la espera crece rápido), no ve el contenido ni en
 
 ## Pendiente de confirmar
 
-- **Huella o PIN del teléfono** (`local_auth`) para entrar sin teclear la
-  contraseña: más cómodo en la cancha. También un paquete nuevo y configuración
-  nativa.
+- **Entrada rápida en iOS:** está configurada (Keychain con presencia del
+  usuario y el texto de Face ID) pero no se pudo probar sin un Mac.
+- **Abrir con el PIN sin tocar el botón** (que el cuadro del PIN salga solo al
+  abrir la app): hoy hay que tocar "Entrar con el PIN del teléfono".
 - **Tiempo por omisión del bloqueo (5 min)** y **largo mínimo de la contraseña
   (6)**: ajustables en cuanto lo digas.
 - **Cuentas en la nube** (Firebase, Supabase u otra): implican cuenta, costos y
@@ -188,6 +210,18 @@ puede adivinarla a mano (la espera crece rápido), no ve el contenido ni en
 
 ## Evidencia
 
+- **Entrada rápida (tercera pasada):** 593 pruebas en verde y `flutter analyze`
+  sin avisos. Nuevas: la cuenta (activar con la contraseña correcta y con una
+  equivocada, que se recuerde al reiniciar, que abra con la misma llave, cancelar
+  el PIN, llave perdida que apaga la opción, desactivar, teléfono sin bloqueo de
+  pantalla) y las pantallas (el botón solo aparece si está activa; activar y
+  desactivar desde Seguridad). **En el emulador, con el sistema de verdad** (PIN
+  1234 puesto con `locksettings`, y quitado después): se activó desde Seguridad,
+  salió el cuadro del PIN del sistema (una ventana segura: la captura sale
+  negra), se aceptó y quedó "Activada"; al reabrir la app desde cero apareció el
+  bloqueo con "Entrar con el PIN del teléfono", el PIN abrió la app y cargaron
+  los datos. `acceso.json` solo guarda la marca, no la llave. No se volvió a
+  correr la prueba de integración (no toca este flujo).
 - **Base cifrada (segunda pasada), con pocas pruebas a propósito:** 581 en
   verde y `flutter analyze` sin avisos. Las que importan: `base_cifrada_test`
   (con archivo real y SQLite3 Multiple Ciphers: lo guardado no se lee en claro,

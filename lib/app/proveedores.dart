@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 
 import '../core/data/abrir_base_de_datos.dart';
+import '../core/data/almacen_llave_rapida_segura.dart';
 import '../core/data/base_de_datos.dart';
 import '../core/data/derivador_pbkdf2.dart';
 import '../core/data/llave_de_datos.dart';
@@ -134,6 +135,12 @@ final preferenciaAccesoProvider = Provider<PreferenciaRepositorio>(
   }),
 );
 
+/// La llave de la base protegida por el PIN del teléfono (entrada rápida). Las
+/// pruebas la sustituyen por una en memoria.
+final almacenLlaveRapidaProvider = Provider<AlmacenDeLlaveRapida>(
+  (Ref ref) => AlmacenDeLlaveRapidaSegura(),
+);
+
 /// La cuenta local (vive en este teléfono) y, a la vez, quien entrega la llave
 /// de la base de datos. Con cuentas en la nube se cambian solo los dos
 /// proveedores de abajo.
@@ -146,6 +153,7 @@ final Provider<RepositorioAutenticacionLocal> _cuentaLocalProvider =
         iteracionesCodigo:
             RepositorioAutenticacionLocal.iteracionesCodigoPorOmision,
         cifrarBase: ref.watch(_cifradorDeBaseProvider).cifrar,
+        almacenRapida: ref.watch(almacenLlaveRapidaProvider),
       ),
     );
 

@@ -26,9 +26,14 @@ final class Bloqueada extends EstadoAcceso {
     required this.usuario,
     this.intentosFallidos = 0,
     this.esperaHasta,
+    this.entradaRapida = false,
   });
 
   final String usuario;
+
+  /// La persona activó entrar con el PIN, patrón o huella del teléfono: la
+  /// pantalla de bloqueo ofrece ese botón además de la contraseña.
+  final bool entradaRapida;
 
   /// Contraseñas incorrectas seguidas desde la última vez que se entró.
   final int intentosFallidos;
@@ -42,24 +47,31 @@ final class Bloqueada extends EstadoAcceso {
       other is Bloqueada &&
       other.usuario == usuario &&
       other.intentosFallidos == intentosFallidos &&
-      other.esperaHasta == esperaHasta;
+      other.esperaHasta == esperaHasta &&
+      other.entradaRapida == entradaRapida;
 
   @override
-  int get hashCode => Object.hash(usuario, intentosFallidos, esperaHasta);
+  int get hashCode =>
+      Object.hash(usuario, intentosFallidos, esperaHasta, entradaRapida);
 }
 
 /// La contraseña ya se comprobó: la app está abierta.
 final class Abierta extends EstadoAcceso {
-  const Abierta({required this.usuario});
+  const Abierta({required this.usuario, this.entradaRapida = false});
 
   final String usuario;
 
-  @override
-  bool operator ==(Object other) =>
-      other is Abierta && other.usuario == usuario;
+  /// Entrar con el PIN del teléfono está activada (ver [Bloqueada]).
+  final bool entradaRapida;
 
   @override
-  int get hashCode => usuario.hashCode;
+  bool operator ==(Object other) =>
+      other is Abierta &&
+      other.usuario == usuario &&
+      other.entradaRapida == entradaRapida;
+
+  @override
+  int get hashCode => Object.hash(usuario, entradaRapida);
 }
 
 /// Qué tiene mal una contraseña nueva.

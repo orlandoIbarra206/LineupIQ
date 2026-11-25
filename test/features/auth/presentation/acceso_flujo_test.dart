@@ -835,4 +835,71 @@ void main() {
       same(autenticacionDePrueba),
     );
   });
+
+  group('entrar con el PIN del teléfono', () {
+    const ValueKey<String> botonPin = ValueKey<String>('entrar-con-pin');
+
+    testApp('con la entrada rápida activada, el botón abre la app', (
+      tester,
+    ) async {
+      await abrirApp(
+        tester,
+        conEquipo: true,
+        acceso: AccesoInicial.bloqueada,
+        conEntradaRapida: true,
+      );
+      expect(find.byKey(botonPin), findsOneWidget);
+
+      await tocar(tester, botonPin);
+
+      expect(find.byType(LiqNavBar), findsOneWidget);
+      expect(llaveRapidaDePrueba.lecturas, 1);
+    });
+
+    testApp('si se cancela el PIN se sigue en el bloqueo', (tester) async {
+      await abrirApp(
+        tester,
+        conEquipo: true,
+        acceso: AccesoInicial.bloqueada,
+        conEntradaRapida: true,
+      );
+      llaveRapidaDePrueba.cancelar = true;
+
+      await tocar(tester, botonPin);
+
+      expect(find.byKey(campoContrasena), findsOneWidget);
+      expect(find.byKey(mensajeBloqueo), findsNothing);
+      expect(find.byType(LiqNavBar), findsNothing);
+    });
+
+    testApp('si la llave se perdió avisa y deja entrar con la contraseña', (
+      tester,
+    ) async {
+      await abrirApp(
+        tester,
+        conEquipo: true,
+        acceso: AccesoInicial.bloqueada,
+        conEntradaRapida: true,
+      );
+      llaveRapidaDePrueba.guardada = null;
+
+      await tocar(tester, botonPin);
+      await esperarDatos(tester); // apagarla escribe en la base
+
+      expect(
+        find.textContaining('No pudimos abrir con el PIN del teléfono'),
+        findsOneWidget,
+      );
+      expect(find.byKey(botonPin), findsNothing); // se apagó sola
+      await escribir(tester, campoContrasena, contrasenaDePrueba);
+      await tocar(tester, botonEntrar);
+      expect(find.byType(LiqNavBar), findsOneWidget);
+    });
+
+    testApp('sin activarla no hay botón del PIN', (tester) async {
+      await abrirApp(tester, conEquipo: true, acceso: AccesoInicial.bloqueada);
+
+      expect(find.byKey(botonPin), findsNothing);
+    });
+  });
 }

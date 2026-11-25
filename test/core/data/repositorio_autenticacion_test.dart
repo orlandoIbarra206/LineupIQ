@@ -12,7 +12,10 @@ import 'package:lineupiq/core/data/repositorio_equipo_drift.dart';
 import 'package:lineupiq/core/data/repositorio_preferencia_drift.dart';
 import 'package:lineupiq/core/domain/acceso.dart';
 import 'package:lineupiq/core/domain/enums.dart';
+import 'package:lineupiq/core/domain/servicios.dart';
 import 'package:lineupiq/core/errors/falla.dart';
+
+import '../../support/almacen_rapido_falso.dart';
 
 const String usuario = 'Ana Pérez';
 const String clave = 'clave-secreta-1';
@@ -36,14 +39,18 @@ void main() {
   /// app (la sesión abierta vive solo en memoria, así que arranca bloqueada).
   /// Cada apertura tiene su propia semilla: como `Random.secure` en la app real,
   /// dos aperturas no repiten sales ni códigos.
-  RepositorioAutenticacionLocal abrir({int iteraciones = 2, int? semilla}) =>
-      RepositorioAutenticacionLocal(
-        preferencias,
-        const DerivadorPbkdf2Directo(),
-        () => hora,
-        iteraciones: iteraciones,
-        azar: Random(semilla ?? ++aperturas),
-      );
+  RepositorioAutenticacionLocal abrir({
+    int iteraciones = 2,
+    int? semilla,
+    AlmacenDeLlaveRapida? rapida,
+  }) => RepositorioAutenticacionLocal(
+    preferencias,
+    const DerivadorPbkdf2Directo(),
+    () => hora,
+    iteraciones: iteraciones,
+    azar: Random(semilla ?? ++aperturas),
+    almacenRapida: rapida,
+  );
 
   Future<EstadoAcceso> estado(RepositorioAutenticacionLocal r) =>
       r.observarAcceso().first;
@@ -850,6 +857,122 @@ void main() {
         throwsA(isA<FallaDatos>()),
       );
       expect(await estado(abrir()), const SinCuenta());
+    });
+  });
+
+  group('entrada rápida con el PIN del teléfono', () {
+    test(
+      'se activa con la contraseña, se recuerda y abre con la misma llave',
+      () async {
+        final AlmacenDeLlaveRapidaFalso telefono = AlmacenDeLlaveRapidaFalso();
+        final RepositorioAutenticacionLocal r = abrir(rapida: telefono);
+        await r.crearCuenta(usuario: usuario, contrasena: clave);
+        final List<int> llave = (await r.esperarLlave())!;
+
+        // Con una contraseña equivocada no se guarda nada.
+        await expectLater(
+          r.activarEntradaRapida('incorrecta'),
+          throwsA(isA<FallaAcceso>()),
+        );
+        expect(telefono.guardada, isNull);
+
+        expect(await r.activarEntradaRapida(clave), isTrue);
+        expect(telefono.guardada, llave);
+        expect(
+          await estado(r),
+          const Abierta(usuario: usuario, entradaRapida: true),
+        );
+
+        // Al abrir la app otra vez: bloqueada, con el botón del PIN.
+        final RepositorioAutenticacionLocal reinicio = abrir(rapida: telefono);
+        expect(
+          await estado(reinicio),
+          const Bloqueada(usuario: usuario, entradaRapida: true),
+        );
+        expect(await reinicio.entrarConDispositivo(), isTrue);
+        expect(
+          await estado(reinicio),
+          const Abierta(usuario: usuario, entradaRapida: true),
+        );
+        expect(await reinicio.esperarLlave(), llave);
+      },
+    );
+
+    test('si la persona cancela el PIN no se activa ni se abre nada', () async {
+      final AlmacenDeLlaveRapidaFalso telefono = AlmacenDeLlaveRapidaFalso()
+        ..cancelar = true;
+      final RepositorioAutenticacionLocal r = abrir(rapida: telefono);
+      await r.crearCuenta(usuario: usuario, contrasena: clave);
+
+      expect(await r.activarEntradaRapida(clave), isFalse);
+      expect(await estado(r), const Abierta(usuario: usuario));
+
+      telefono.cancelar = false;
+      await r.activarEntradaRapida(clave);
+      final RepositorioAutenticacionLocal reinicio = abrir(rapida: telefono);
+      telefono.cancelar = true;
+      expect(await reinicio.entrarConDispositivo(), isFalse);
+      expect(
+        await estado(reinicio),
+        const Bloqueada(usuario: usuario, entradaRapida: true),
+      );
+    });
+
+    test(
+      'si la llave se perdió se apaga sola y la contraseña sigue sirviendo',
+      () async {
+        final AlmacenDeLlaveRapidaFalso telefono = AlmacenDeLlaveRapidaFalso();
+        final RepositorioAutenticacionLocal r = abrir(rapida: telefono);
+        await r.crearCuenta(usuario: usuario, contrasena: clave);
+        await r.activarEntradaRapida(clave);
+
+        telefono.guardada = null; // el teléfono la invalidó
+        final RepositorioAutenticacionLocal reinicio = abrir(rapida: telefono);
+        await expectLater(
+          reinicio.entrarConDispositivo(),
+          throwsA(isA<FallaDatos>()),
+        );
+        expect(await estado(reinicio), const Bloqueada(usuario: usuario));
+
+        await reinicio.iniciarSesion(clave);
+        expect(await estado(reinicio), const Abierta(usuario: usuario));
+      },
+    );
+
+    test(
+      'desactivarla borra la llave; sin almacén no se puede activar',
+      () async {
+        final AlmacenDeLlaveRapidaFalso telefono = AlmacenDeLlaveRapidaFalso();
+        final RepositorioAutenticacionLocal r = abrir(rapida: telefono);
+        await r.crearCuenta(usuario: usuario, contrasena: clave);
+        await r.activarEntradaRapida(clave);
+
+        await r.desactivarEntradaRapida();
+
+        expect(telefono.guardada, isNull);
+        expect(await estado(r), const Abierta(usuario: usuario));
+        await expectLater(r.entrarConDispositivo(), throwsA(isA<FallaRegla>()));
+
+        final RepositorioAutenticacionLocal sin = abrir();
+        await sin.iniciarSesion(clave);
+        await expectLater(
+          sin.activarEntradaRapida(clave),
+          throwsA(isA<FallaNoDisponible>()),
+        );
+      },
+    );
+
+    test('un teléfono sin bloqueo de pantalla lo avisa', () async {
+      final AlmacenDeLlaveRapidaFalso telefono = AlmacenDeLlaveRapidaFalso()
+        ..noDisponible = true;
+      final RepositorioAutenticacionLocal r = abrir(rapida: telefono);
+      await r.crearCuenta(usuario: usuario, contrasena: clave);
+
+      await expectLater(
+        r.activarEntradaRapida(clave),
+        throwsA(isA<FallaNoDisponible>()),
+      );
+      expect(await estado(r), const Abierta(usuario: usuario));
     });
   });
 }

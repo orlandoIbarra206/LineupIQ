@@ -274,4 +274,63 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   });
+
+  group('entrada rápida', () {
+    const ValueKey<String> campoRapida = ValueKey<String>('contrasena-rapida');
+    const ValueKey<String> botonActivar = ValueKey<String>('activar-rapida');
+    const ValueKey<String> botonDesactivar = ValueKey<String>(
+      'desactivar-rapida',
+    );
+    const ValueKey<String> mensajeRapida = ValueKey<String>('mensaje-rapida');
+
+    testApp('se activa con la contraseña y se desactiva', (tester) async {
+      await abrirApp(tester, conEquipo: true);
+      await abrirSeguridad(tester);
+
+      await escribir(tester, campoRapida, contrasenaDePrueba);
+      await tocar(tester, botonActivar);
+
+      expect(llaveRapidaDePrueba.guardada, isNotNull);
+      expect(find.textContaining('Activada.'), findsOneWidget);
+      expect(find.byKey(campoRapida), findsNothing);
+
+      await tocar(tester, botonDesactivar);
+
+      expect(llaveRapidaDePrueba.guardada, isNull);
+      expect(find.byKey(campoRapida), findsOneWidget);
+    });
+
+    testApp('con una contraseña equivocada no se activa', (tester) async {
+      await abrirApp(tester, conEquipo: true);
+      await abrirSeguridad(tester);
+
+      await escribir(tester, campoRapida, 'mala-clave');
+      await tocar(tester, botonActivar);
+
+      expect(llaveRapidaDePrueba.guardada, isNull);
+      expect(
+        find.descendant(
+          of: find.byKey(mensajeRapida),
+          matching: find.textContaining('Contraseña incorrecta'),
+        ),
+        findsNothing,
+      );
+      expect(find.textContaining('Contraseña incorrecta'), findsOneWidget);
+    });
+
+    testApp('un teléfono sin bloqueo de pantalla lo explica', (tester) async {
+      await abrirApp(tester, conEquipo: true);
+      llaveRapidaDePrueba.noDisponible = true;
+      await abrirSeguridad(tester);
+
+      await escribir(tester, campoRapida, contrasenaDePrueba);
+      await tocar(tester, botonActivar);
+
+      expect(
+        find.textContaining('Este teléfono no puede protegerla'),
+        findsOneWidget,
+      );
+      expect(llaveRapidaDePrueba.guardada, isNull);
+    });
+  });
 }

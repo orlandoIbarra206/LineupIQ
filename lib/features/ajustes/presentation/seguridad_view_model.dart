@@ -6,7 +6,7 @@ import '../../../core/domain/repositorios.dart';
 import '../../../core/errors/falla.dart';
 
 /// A qué parte de la pantalla de Seguridad pertenece un resultado.
-enum SeccionSeguridad { cambiarContrasena, nuevoCodigo }
+enum SeccionSeguridad { cambiarContrasena, nuevoCodigo, entradaRapida }
 
 /// Estado de la pantalla de Seguridad. Las dos acciones piden la contraseña
 /// actual y comparten el contador de intentos del repositorio.
@@ -95,6 +95,51 @@ class SeguridadViewModel extends Notifier<SeguridadEstado> {
       if (ref.mounted) {
         state = SeguridadEstado(
           seccion: SeccionSeguridad.nuevoCodigo,
+          falla: falla,
+        );
+      }
+    }
+  }
+
+  /// Activa entrar con el PIN del teléfono. Pide la contraseña (y el PIN, que
+  /// confirma que funciona). Devuelve `true` si quedó activada; `false` si la
+  /// contraseña no sirvió, falló o la persona canceló el PIN.
+  Future<bool> activarEntradaRapida(String contrasena) async {
+    if (state.enProceso || contrasena.isEmpty) return false;
+    final AutenticacionRepositorio repositorio = ref.read(
+      autenticacionRepositorioProvider,
+    );
+    state = const SeguridadEstado(
+      enProceso: true,
+      seccion: SeccionSeguridad.entradaRapida,
+    );
+    try {
+      final bool activada = await repositorio.activarEntradaRapida(contrasena);
+      if (ref.mounted) state = const SeguridadEstado();
+      return activada;
+    } on Falla catch (falla) {
+      if (ref.mounted) {
+        state = SeguridadEstado(
+          seccion: SeccionSeguridad.entradaRapida,
+          falla: falla,
+        );
+      }
+      return false;
+    }
+  }
+
+  Future<void> desactivarEntradaRapida() async {
+    if (state.enProceso) return;
+    final AutenticacionRepositorio repositorio = ref.read(
+      autenticacionRepositorioProvider,
+    );
+    try {
+      await repositorio.desactivarEntradaRapida();
+      if (ref.mounted) state = const SeguridadEstado();
+    } on Falla catch (falla) {
+      if (ref.mounted) {
+        state = SeguridadEstado(
+          seccion: SeccionSeguridad.entradaRapida,
           falla: falla,
         );
       }

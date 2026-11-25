@@ -188,4 +188,19 @@ abstract interface class AutenticacionRepositorio {
   /// Genera otro código de recuperación (el anterior deja de servir). Pide la
   /// contraseña.
   Future<String> nuevoCodigoDeRecuperacion(String contrasena);
+
+  /// Activa entrar con el PIN, patrón o huella del teléfono: pide la contraseña
+  /// (y el PIN, para confirmar que funciona) y guarda la llave de la base
+  /// protegida por el teléfono. Devuelve `false` si la persona canceló el
+  /// PIN. Lanza `FallaNoDisponible` si el teléfono no lo permite.
+  Future<bool> activarEntradaRapida(String contrasena);
+
+  /// Apaga la entrada rápida y borra la llave guardada. La contraseña sigue
+  /// sirviendo.
+  Future<void> desactivarEntradaRapida();
+
+  /// Abre la sesión con el PIN, patrón o huella del teléfono. Devuelve `false`
+  /// si la persona canceló. Si la llave se perdió, apaga la entrada rápida y
+  /// lanza `FallaDatos`: hay que entrar con la contraseña.
+  Future<bool> entrarConDispositivo();
 }

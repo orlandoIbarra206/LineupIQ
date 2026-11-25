@@ -20,6 +20,9 @@ const String clavePreferenciaRecuperacion = 'cuenta.recuperacion';
 const String clavePreferenciaFallos = 'acceso.fallos';
 const String clavePreferenciaEspera = 'acceso.espera_hasta';
 
+/// "1" cuando la entrada rápida con el PIN del teléfono está activada.
+const String clavePreferenciaRapida = 'acceso.rapida';
+
 /// La cuenta local: usuario, contraseña verificada con un hash lento, código de
 /// recuperación y bloqueo progresivo tras equivocarse.
 ///
@@ -46,6 +49,7 @@ class RepositorioAutenticacionLocal
     this.iteraciones = iteracionesPorOmision,
     int? iteracionesCodigo,
     this._cifrarBase,
+    this._almacenRapida,
   }) : iteracionesCodigo = iteracionesCodigo ?? iteraciones,
        _azar = azar ?? Random.secure();
 
@@ -70,6 +74,10 @@ class RepositorioAutenticacionLocal
   /// `null` donde no hay nada que cifrar (las pruebas, con base en memoria).
   final Future<void> Function(List<int> llave)? _cifrarBase;
 
+  /// Donde se guarda la llave de la base protegida por el PIN del teléfono.
+  /// `null` donde no existe (entonces la entrada rápida no se puede activar).
+  final AlmacenDeLlaveRapida? _almacenRapida;
+
   final StreamController<EstadoAcceso> _cambios =
       StreamController<EstadoAcceso>.broadcast();
 
@@ -84,6 +92,7 @@ class RepositorioAutenticacionLocal
   int _fallos = 0;
   DateTime? _esperaHasta;
   bool _abierta = false;
+  bool _rapida = false;
 
   /// Lee la cuenta del almacén una sola vez. La cuenta existe solo si están el
   /// usuario y las dos credenciales con su llave: una escritura a medias no
@@ -131,6 +140,9 @@ class RepositorioAutenticacionLocal
       _usuario = usuario;
       _contrasena = contrasena;
       _recuperacion = recuperacion;
+      _rapida =
+          await _preferencias.obtener(clavePreferenciaRapida) == '1' &&
+          _almacenRapida != null;
     }
     _fallos =
         int.tryParse(
@@ -146,11 +158,12 @@ class RepositorioAutenticacionLocal
   EstadoAcceso _estado() {
     final String? usuario = _usuario;
     if (usuario == null) return const SinCuenta();
-    if (_abierta) return Abierta(usuario: usuario);
+    if (_abierta) return Abierta(usuario: usuario, entradaRapida: _rapida);
     return Bloqueada(
       usuario: usuario,
       intentosFallidos: _fallos,
       esperaHasta: _esperaHasta,
+      entradaRapida: _rapida,
     );
   }
 
@@ -469,5 +482,81 @@ class RepositorioAutenticacionLocal
     await _guardar(clavePreferenciaRecuperacion, nueva.codificar());
     _recuperacion = nueva;
     return CodigoRecuperacion.formatear(codigo);
+  }
+
+  // --- Entrada rápida con el PIN del teléfono ---------------------------------
+  //
+  // La llave de la base se guarda además en el Keystore/Keychain del teléfono,
+  // de donde solo sale tras el PIN, patrón o huella. Es una segunda puerta a la
+  // misma llave: la contraseña sigue sirviendo y no cambia nada de lo anterior.
+  // Los intentos fallidos de la contraseña no cuentan aquí: el teléfono lleva
+  // su propia cuenta de intentos del PIN.
+
+  @override
+  Future<bool> activarEntradaRapida(String contrasena) async {
+    await _asegurarCargado();
+    final Credencial? credencial = _contrasena;
+    if (credencial == null) throw const FallaRegla('No hay cuenta');
+    final AlmacenDeLlaveRapida? almacen = _almacenRapida;
+    if (almacen == null) {
+      throw const FallaNoDisponible('Este teléfono no guarda llaves seguras');
+    }
+    final List<int> maestra = await _exigir(
+      credencial,
+      contrasena,
+      que: 'Contraseña',
+    );
+    final List<int> llave = _abrirLlave(credencial, maestra);
+    if (!await almacen.guardar(llave)) return false;
+    await _guardar(clavePreferenciaRapida, '1');
+    _rapida = true;
+    _emitir();
+    return true;
+  }
+
+  @override
+  Future<void> desactivarEntradaRapida() async {
+    await _asegurarCargado();
+    if (!_rapida) return;
+    try {
+      await _almacenRapida?.borrar();
+    } on Object {
+      // Se apaga aunque no se pueda borrar: sin la marca nunca se lee.
+    }
+    try {
+      await _preferencias.eliminar(clavePreferenciaRapida);
+    } on Object catch (e) {
+      throw FallaDatos('No se pudo apagar la entrada rápida: $e');
+    }
+    _rapida = false;
+    _emitir();
+  }
+
+  @override
+  Future<bool> entrarConDispositivo() async {
+    await _asegurarCargado();
+    if (_usuario == null) throw const FallaRegla('No hay cuenta');
+    final AlmacenDeLlaveRapida? almacen = _almacenRapida;
+    if (!_rapida || almacen == null) {
+      throw const FallaRegla('La entrada rápida no está activada');
+    }
+    if (_abierta) return true;
+    final List<int>? llave;
+    try {
+      llave = await almacen.leer();
+    } on FallaDatos {
+      // La llave ya no se puede leer: se apaga para volver a la contraseña.
+      await desactivarEntradaRapida();
+      rethrow;
+    }
+    if (llave == null) return false;
+    if (llave.length != LlaveDeDatos.largo) {
+      await desactivarEntradaRapida();
+      throw const FallaDatos('La llave guardada en el teléfono está dañada');
+    }
+    _entregar(llave);
+    _abierta = true;
+    _emitir();
+    return true;
   }
 }

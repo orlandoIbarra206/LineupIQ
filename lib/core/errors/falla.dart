@@ -49,3 +49,9 @@ final class FallaAcceso extends Falla {
   /// Si es futuro, hay que esperar hasta ese momento para volver a intentar.
   final DateTime? esperaHasta;
 }
+
+/// Este teléfono no puede hacer lo pedido (por ejemplo, proteger la llave con
+/// el PIN porque no tiene un bloqueo de pantalla o su Android es muy viejo).
+final class FallaNoDisponible extends Falla {
+  const FallaNoDisponible(super.detalle);
+}

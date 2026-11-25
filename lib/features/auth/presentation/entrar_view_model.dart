@@ -20,9 +20,12 @@ final class EntrarEnProceso extends EntrarEstado {
 /// La última contraseña no sirvió: [falla] dice cuántos intentos quedan o
 /// cuánto hay que esperar, o es una falla de almacenamiento.
 final class EntrarConError extends EntrarEstado {
-  const EntrarConError(this.falla);
+  const EntrarConError(this.falla, {this.porDispositivo = false});
 
   final Falla falla;
+
+  /// El intento fue con el PIN del teléfono y no con la contraseña.
+  final bool porDispositivo;
 }
 
 /// ViewModel del bloqueo. Al abrirse la sesión no navega: el router observa el
@@ -42,6 +45,22 @@ class EntrarViewModel extends Notifier<EntrarEstado> {
       if (ref.mounted) state = const EntrarInactivo();
     } on Falla catch (falla) {
       if (ref.mounted) state = EntrarConError(falla);
+    }
+  }
+
+  /// Entra con el PIN, patrón o huella del teléfono. Si la persona cancela no
+  /// pasa nada: sigue la pantalla de la contraseña.
+  Future<void> entrarConDispositivo() async {
+    if (state is EntrarEnProceso) return;
+    final AutenticacionRepositorio repositorio = ref.read(
+      autenticacionRepositorioProvider,
+    );
+    state = const EntrarEnProceso();
+    try {
+      await repositorio.entrarConDispositivo();
+      if (ref.mounted) state = const EntrarInactivo();
+    } on Falla catch (falla) {
+      if (ref.mounted) state = EntrarConError(falla, porDispositivo: true);
     }
   }
 }

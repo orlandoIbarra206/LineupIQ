@@ -25,6 +25,26 @@ abstract interface class DerivadorDeClave {
   });
 }
 
+/// Guarda la llave de la base de datos protegida por el **PIN, patrón,
+/// contraseña o huella del teléfono**: la llave vive en el Keystore (Android) o
+/// el Keychain (iOS) y solo sale después de que la persona se identifica ante el
+/// sistema, en cada uso. Es lo que permite entrar sin escribir la contraseña de
+/// la app.
+abstract interface class AlmacenDeLlaveRapida {
+  /// Guarda [llave] (pide el PIN o la huella). Devuelve `false` si la persona
+  /// canceló. Lanza `FallaNoDisponible` si este teléfono no puede protegerla y
+  /// `FallaDatos` si falló por otra causa.
+  Future<bool> guardar(List<int> llave);
+
+  /// La llave guardada, después de pedir el PIN o la huella; `null` si la
+  /// persona canceló. Lanza `FallaDatos` si ya no se puede leer (por ejemplo,
+  /// el teléfono la invalidó al cambiar su bloqueo de pantalla).
+  Future<List<int>?> leer();
+
+  /// Borra la llave guardada. Si no había, no pasa nada.
+  Future<void> borrar();
+}
+
 /// Contratos de servicios del dispositivo. Como los repositorios, la interfaz
 /// vive en el dominio y la implementación en `core/data`.
 abstract interface class ServicioCompartir {

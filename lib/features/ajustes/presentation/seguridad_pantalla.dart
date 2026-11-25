@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/proveedores.dart';
 import '../../../core/domain/acceso.dart';
+import '../../../core/errors/falla.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../design_system/design_system.dart';
 import '../../auth/presentation/etiquetas_acceso.dart';
@@ -23,9 +24,11 @@ class SeguridadPantalla extends ConsumerStatefulWidget {
 class _SeguridadPantallaState extends ConsumerState<SeguridadPantalla> {
   final GlobalKey<FormState> _cambioKey = GlobalKey<FormState>();
   final GlobalKey<FormState> _codigoKey = GlobalKey<FormState>();
+  final GlobalKey<FormState> _rapidaKey = GlobalKey<FormState>();
   final TextEditingController _actual = TextEditingController();
   final TextEditingController _nueva = TextEditingController();
   final TextEditingController _contrasenaCodigo = TextEditingController();
+  final TextEditingController _contrasenaRapida = TextEditingController();
 
   AutovalidateMode _autovalidarCambio = AutovalidateMode.disabled;
 
@@ -34,6 +37,7 @@ class _SeguridadPantallaState extends ConsumerState<SeguridadPantalla> {
     _actual.dispose();
     _nueva.dispose();
     _contrasenaCodigo.dispose();
+    _contrasenaRapida.dispose();
     super.dispose();
   }
 
@@ -63,20 +67,33 @@ class _SeguridadPantallaState extends ConsumerState<SeguridadPantalla> {
     ref.read(seguridadProvider.notifier).generarCodigo(_contrasenaCodigo.text);
   }
 
+  Future<void> _activarRapida() async {
+    if (!_rapidaKey.currentState!.validate()) return;
+    final bool activada = await ref
+        .read(seguridadProvider.notifier)
+        .activarEntradaRapida(_contrasenaRapida.text);
+    if (activada && mounted) _contrasenaRapida.clear();
+  }
+
   @override
   Widget build(BuildContext context) {
     final LiqTokens tokens = context.liq;
     final AppLocalizations l10n = context.l10n;
     final SeguridadEstado estado = ref.watch(seguridadProvider);
+    final EstadoAcceso? acceso = ref.watch(accesoProvider).value;
+    final bool rapidaActiva = acceso is Abierta && acceso.entradaRapida;
     final DateTime ahora = ref.watch(relojProvider)();
 
     // Una contraseña que no sirvió no se deja escrita.
     ref.listen<SeguridadEstado>(seguridadProvider, (_, SeguridadEstado nuevo) {
       if (nuevo.falla != null) {
-        if (nuevo.seccion == SeccionSeguridad.cambiarContrasena) {
-          _actual.clear();
-        } else {
-          _contrasenaCodigo.clear();
+        switch (nuevo.seccion) {
+          case SeccionSeguridad.cambiarContrasena:
+            _actual.clear();
+          case SeccionSeguridad.entradaRapida:
+            _contrasenaRapida.clear();
+          case SeccionSeguridad.nuevoCodigo || null:
+            _contrasenaCodigo.clear();
         }
       }
     });
@@ -94,6 +111,13 @@ class _SeguridadPantallaState extends ConsumerState<SeguridadPantalla> {
       SeccionSeguridad.nuevoCodigo,
       l10n.errorNuevoCodigo,
     );
+    final String? errorRapida =
+        estado.seccion == SeccionSeguridad.entradaRapida && estado.falla != null
+        ? estado.falla is FallaNoDisponible
+              ? l10n.errorRapidaNoDisponible
+              : mensajeDeAcceso(l10n, estado.falla, ahora) ??
+                    l10n.errorActivarRapida
+        : null;
     final bool cambiada =
         estado.seccion == SeccionSeguridad.cambiarContrasena &&
         estado.contrasenaCambiada;
@@ -237,6 +261,60 @@ class _SeguridadPantallaState extends ConsumerState<SeguridadPantalla> {
                           label: l10n.botonNuevoCodigo,
                           onPressed: estado.enProceso ? null : _generarCodigo,
                         ),
+                        SizedBox(height: tokens.space.s32),
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            l10n.seguridadRapidaTitulo.toUpperCase(),
+                            style: tokens.text.caption,
+                          ),
+                        ),
+                        SizedBox(height: tokens.space.s8),
+                        Text(
+                          rapidaActiva
+                              ? l10n.seguridadRapidaActiva
+                              : l10n.seguridadRapidaDescripcion,
+                          key: const ValueKey<String>('texto-rapida'),
+                          style: tokens.text.bodySmall,
+                        ),
+                        SizedBox(height: tokens.space.s16),
+                        if (rapidaActiva)
+                          LiqButton.secondary(
+                            key: const ValueKey<String>('desactivar-rapida'),
+                            label: l10n.botonDesactivarRapida,
+                            onPressed: estado.enProceso
+                                ? null
+                                : () => ref
+                                      .read(seguridadProvider.notifier)
+                                      .desactivarEntradaRapida(),
+                          )
+                        else ...<Widget>[
+                          Form(
+                            key: _rapidaKey,
+                            child: LiqCampoContrasena(
+                              key: const ValueKey<String>('contrasena-rapida'),
+                              label: l10n.campoContrasenaActual,
+                              controller: _contrasenaRapida,
+                              validator: _validarActual,
+                              etiquetaMostrar: l10n.accionMostrarContrasena,
+                              etiquetaOcultar: l10n.accionOcultarContrasena,
+                              textInputAction: TextInputAction.done,
+                              onFieldSubmitted: (_) => _activarRapida(),
+                            ),
+                          ),
+                          SizedBox(height: tokens.space.s8),
+                          if (errorRapida != null)
+                            mensaje(
+                              errorRapida,
+                              esError: true,
+                              key: const ValueKey<String>('mensaje-rapida'),
+                            ),
+                          LiqButton.secondary(
+                            key: const ValueKey<String>('activar-rapida'),
+                            label: l10n.botonActivarRapida,
+                            onPressed: estado.enProceso ? null : _activarRapida,
+                          ),
+                        ],
                       ],
                     ),
                   ),

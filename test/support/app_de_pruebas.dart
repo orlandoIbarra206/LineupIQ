@@ -20,6 +20,8 @@ import 'package:lineupiq/features/captura/domain/jugada.dart';
 import 'package:lineupiq/features/captura/domain/maquina_juego.dart';
 import 'package:lineupiq/features/captura/domain/situacion_juego.dart';
 
+import 'almacen_rapido_falso.dart';
+
 /// Base en memoria de la prueba en curso.
 BaseDeDatos? _db;
 
@@ -57,6 +59,11 @@ const int iteracionesDePrueba = 2;
 String codigoDeRecuperacionDePrueba = '';
 
 RepositorioAutenticacionLocal? _auth;
+AlmacenDeLlaveRapidaFalso? _rapida;
+
+/// El almacén falso de la llave protegida por el PIN del teléfono (en la prueba
+/// en curso), para simular que se cancela el PIN o que se pierde la llave.
+AlmacenDeLlaveRapidaFalso get llaveRapidaDePrueba => _rapida!;
 
 /// El repositorio de acceso de la prueba en curso, para mirarlo o llamarlo
 /// directamente.
@@ -65,12 +72,14 @@ RepositorioAutenticacionLocal get autenticacionDePrueba => _auth!;
 /// Abre la app con una base en memoria, en un teléfono de 390×844.
 ///
 /// [acceso] dice si hay cuenta y si está abierta (por omisión sí, como después
-/// de entrar). [reloj] sustituye al reloj de la app y de la cuenta, para probar
+/// de entrar). [conEntradaRapida] deja activada la entrada con el PIN del
+/// teléfono (con un almacén falso). [reloj] sustituye al reloj de la app y de la cuenta, para probar
 /// el bloqueo automático y las esperas sin esperar de verdad.
 Future<BaseDeDatos> abrirApp(
   WidgetTester tester, {
   bool conEquipo = false,
   AccesoInicial acceso = AccesoInicial.abierta,
+  bool conEntradaRapida = false,
   Reloj? reloj,
   Size tamano = const Size(390, 844),
   List<Override> overrides = const <Override>[],
@@ -91,6 +100,7 @@ Future<BaseDeDatos> abrirApp(
         ahora,
         iteraciones: iteracionesDePrueba,
         azar: Random(7),
+        almacenRapida: _rapida = AlmacenDeLlaveRapidaFalso(),
       );
   if (acceso != AccesoInicial.sinCuenta) {
     await tester.runAsync(() async {
@@ -98,6 +108,7 @@ Future<BaseDeDatos> abrirApp(
         usuario: usuarioDePrueba,
         contrasena: contrasenaDePrueba,
       );
+      if (conEntradaRapida) await auth.activarEntradaRapida(contrasenaDePrueba);
       if (acceso == AccesoInicial.bloqueada) await auth.cerrarSesion();
     });
   }
