@@ -53,13 +53,23 @@ class LiqSegmentedControl extends StatelessWidget {
                         minHeight: tokens.minTapTarget - 6,
                       ),
                       child: Center(
-                        child: Text(
-                          options[i],
-                          textAlign: TextAlign.center,
-                          style: tokens.text.label.copyWith(
-                            color: i == selectedIndex
-                                ? tokens.colors.textPrimary
-                                : tokens.colors.textMuted,
+                        // Con texto muy grande la etiqueta se achica en vez de
+                        // partirse a media palabra ("Tempor-ada").
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              options[i],
+                              maxLines: 1,
+                              softWrap: false,
+                              textAlign: TextAlign.center,
+                              style: tokens.text.label.copyWith(
+                                color: i == selectedIndex
+                                    ? tokens.colors.textPrimary
+                                    : tokens.colors.textMuted,
+                              ),
+                            ),
                           ),
                         ),
                       ),

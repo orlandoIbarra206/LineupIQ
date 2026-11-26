@@ -133,12 +133,16 @@ Future<BaseDeDatos> abrirApp(
         if (reloj != null) relojProvider.overrideWithValue(reloj),
         ...overrides,
       ],
-      child: const LineupIqApp(),
+      // La frontera permite sacar una imagen de la pantalla (ver `capturas.dart`).
+      child: RepaintBoundary(key: raizDeCaptura, child: const LineupIqApp()),
     ),
   );
   await esperarDatos(tester);
   return db;
 }
+
+/// La raíz de la app en la prueba en curso, para fotografiarla.
+final GlobalKey raizDeCaptura = GlobalKey(debugLabel: 'raiz-de-captura');
 
 /// Prueba de widgets con la app abierta. Al terminar desmonta el árbol *dentro*
 /// de la prueba y deja correr los temporizadores de Drift (cierre de streams);

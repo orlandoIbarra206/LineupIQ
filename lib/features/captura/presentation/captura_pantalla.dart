@@ -160,6 +160,98 @@ class _Captura extends ConsumerWidget {
       _ => null,
     };
 
+    // Con texto muy grande el bloque fijo se come casi toda la pantalla y deja
+    // la zona de arriba (marcador, bateador y diamante) en una rendija: en ese
+    // caso todo se desplaza junto y los botones se apilan.
+    final bool textoGrande =
+        MediaQuery.textScalerOf(context).scale(14) / 14 > 1.3;
+
+    Widget bloqueDeAcciones(EdgeInsetsGeometry relleno) => Padding(
+      padding: relleno,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          if (pendiente)
+            _AvisoReintento(onReintentar: acciones.reintentarPendiente)
+          else if (errorGeneral != null)
+            Padding(
+              padding: EdgeInsets.only(bottom: tokens.space.s8),
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  errorGeneral,
+                  style: tokens.text.bodySmall.copyWith(
+                    color: tokens.colors.dangerOnTint,
+                  ),
+                ),
+              ),
+            ),
+          // "Robo de base" y "Corregir" van fijos, encima de los
+          // resultados: en un teléfono de poca altura, la zona que se
+          // desplaza no alcanza a mostrarlos y nadie los encontraba.
+          if (puedeRobar || hayCorredoresQueCorregir)
+            Padding(
+              padding: EdgeInsets.only(bottom: tokens.space.s8),
+              child: _FilaDeAcciones(
+                apiladas: textoGrande,
+                separacion: tokens.space.s8,
+                botones: <Widget>[
+                  if (puedeRobar)
+                    LiqButton.secondary(
+                      key: const ValueKey<String>('robo'),
+                      label: l10n.botonRobo,
+                      icon: Icons.directions_run,
+                      onPressed: bloqueado
+                          ? null
+                          : () => mostrarHojaRobo(
+                              context,
+                              vista: vista,
+                              jugadores: jugadores,
+                            ),
+                    ),
+                  if (hayCorredoresQueCorregir)
+                    LiqButton.secondary(
+                      key: const ValueKey<String>('corregir'),
+                      // Con el texto grande hay lugar para el nombre completo.
+                      label: textoGrande
+                          ? l10n.botonCorregirCorredores
+                          : l10n.botonCorregirCorto,
+                      semanticLabel: l10n.botonCorregirCorredores,
+                      icon: Icons.edit_outlined,
+                      onPressed: bloqueado
+                          ? null
+                          : () => mostrarHojaCorregir(
+                              context,
+                              vista: vista,
+                              jugadores: jugadores,
+                            ),
+                    ),
+                ],
+              ),
+            ),
+          LiqResultGrid(
+            options: opcionesDeResultado(l10n, situacion: vista.situacion),
+            enabled: !bloqueado,
+            selectedIndex: ultimo == null || ultimo.resultado.esRobo
+                ? null
+                : resultadosEnCuadricula.indexOf(ultimo.resultado),
+            onSelected: (int i) =>
+                acciones.registrar(vista.juego.id, resultadosEnCuadricula[i]),
+          ),
+          SizedBox(height: tokens.space.s8),
+          LiqButton.secondary(
+            key: const ValueKey<String>('deshacer'),
+            label: l10n.botonDeshacer,
+            icon: Icons.undo,
+            onPressed: bloqueado || ultimo == null
+                ? null
+                : () => acciones.deshacer(vista.juego.id),
+          ),
+        ],
+      ),
+    );
+
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -257,107 +349,25 @@ class _Captura extends ConsumerWidget {
                           ],
                         ),
                       ),
+                      if (textoGrande)
+                        bloqueDeAcciones(
+                          EdgeInsets.only(
+                            left: tokens.space.s8,
+                            top: tokens.space.s8,
+                          ),
+                        ),
                     ],
                   ),
                 ),
-                Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    tokens.space.s20,
-                    tokens.space.s8,
-                    tokens.space.s20,
-                    tokens.space.s12,
+                if (!textoGrande)
+                  bloqueDeAcciones(
+                    EdgeInsets.fromLTRB(
+                      tokens.space.s20,
+                      tokens.space.s8,
+                      tokens.space.s20,
+                      tokens.space.s12,
+                    ),
                   ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      if (pendiente)
-                        _AvisoReintento(
-                          onReintentar: acciones.reintentarPendiente,
-                        )
-                      else if (errorGeneral != null)
-                        Padding(
-                          padding: EdgeInsets.only(bottom: tokens.space.s8),
-                          child: Semantics(
-                            liveRegion: true,
-                            child: Text(
-                              errorGeneral,
-                              style: tokens.text.bodySmall.copyWith(
-                                color: tokens.colors.dangerOnTint,
-                              ),
-                            ),
-                          ),
-                        ),
-                      // "Robo de base" y "Corregir" van fijos, encima de los
-                      // resultados: en un teléfono de poca altura, la zona que se
-                      // desplaza no alcanza a mostrarlos y nadie los encontraba.
-                      if (puedeRobar || hayCorredoresQueCorregir)
-                        Padding(
-                          padding: EdgeInsets.only(bottom: tokens.space.s8),
-                          child: Row(
-                            children: <Widget>[
-                              if (puedeRobar)
-                                Expanded(
-                                  child: LiqButton.secondary(
-                                    key: const ValueKey<String>('robo'),
-                                    label: l10n.botonRobo,
-                                    icon: Icons.directions_run,
-                                    onPressed: bloqueado
-                                        ? null
-                                        : () => mostrarHojaRobo(
-                                            context,
-                                            vista: vista,
-                                            jugadores: jugadores,
-                                          ),
-                                  ),
-                                ),
-                              if (puedeRobar && hayCorredoresQueCorregir)
-                                SizedBox(width: tokens.space.s8),
-                              if (hayCorredoresQueCorregir)
-                                Expanded(
-                                  child: LiqButton.secondary(
-                                    key: const ValueKey<String>('corregir'),
-                                    label: l10n.botonCorregirCorto,
-                                    semanticLabel: l10n.botonCorregirCorredores,
-                                    icon: Icons.edit_outlined,
-                                    onPressed: bloqueado
-                                        ? null
-                                        : () => mostrarHojaCorregir(
-                                            context,
-                                            vista: vista,
-                                            jugadores: jugadores,
-                                          ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                      LiqResultGrid(
-                        options: opcionesDeResultado(
-                          l10n,
-                          situacion: vista.situacion,
-                        ),
-                        enabled: !bloqueado,
-                        selectedIndex: ultimo == null || ultimo.resultado.esRobo
-                            ? null
-                            : resultadosEnCuadricula.indexOf(ultimo.resultado),
-                        onSelected: (int i) => acciones.registrar(
-                          vista.juego.id,
-                          resultadosEnCuadricula[i],
-                        ),
-                      ),
-                      SizedBox(height: tokens.space.s8),
-                      LiqButton.secondary(
-                        key: const ValueKey<String>('deshacer'),
-                        label: l10n.botonDeshacer,
-                        icon: Icons.undo,
-                        onPressed: bloqueado || ultimo == null
-                            ? null
-                            : () => acciones.deshacer(vista.juego.id),
-                      ),
-                    ],
-                  ),
-                ),
               ],
             ),
           ),
@@ -431,6 +441,43 @@ class _Cabecera extends ConsumerWidget {
             color: tokens.colors.textMuted,
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// Los botones de acción de la captura ("Robo de base" y "Corregir"): lado a
+/// lado, o uno debajo del otro cuando el texto es muy grande y no caben.
+class _FilaDeAcciones extends StatelessWidget {
+  const _FilaDeAcciones({
+    required this.botones,
+    required this.apiladas,
+    required this.separacion,
+  });
+
+  final List<Widget> botones;
+  final bool apiladas;
+  final double separacion;
+
+  @override
+  Widget build(BuildContext context) {
+    if (apiladas) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          for (int i = 0; i < botones.length; i++) ...<Widget>[
+            if (i > 0) SizedBox(height: separacion),
+            botones[i],
+          ],
+        ],
+      );
+    }
+    return Row(
+      children: <Widget>[
+        for (int i = 0; i < botones.length; i++) ...<Widget>[
+          if (i > 0) SizedBox(width: separacion),
+          Expanded(child: botones[i]),
+        ],
       ],
     );
   }

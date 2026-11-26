@@ -196,6 +196,17 @@ void main() {
       findsOneWidget,
     );
 
+    // Robo de base: Beto, en primera, roba segunda. No es un turno al bat: sigue
+    // el mismo bateador y los turnos de Ana y Beto no cambian (se comprueba más
+    // abajo en las estadísticas).
+    paso('4b robo de base');
+    await tocarClave('robo');
+    await tocar(find.text('Robó'));
+    expect(
+      find.text('Último turno: Robo de base de Beto Ejemplo'),
+      findsOneWidget,
+    );
+
     // Carreras del rival: dos en la primera entrada.
     await tocarClave('rival-mas');
     await tocarClave('rival-mas');
@@ -222,6 +233,16 @@ void main() {
     );
     expect(find.text('BOX SCORE'), findsOneWidget);
     expect(find.text('Totales'), findsOneWidget);
+    // El robo no es turno al bat, pero sí sale como nota al pie del box score.
+    await tester.scrollUntilVisible(
+      find.textContaining('Bases robadas (SB): Beto Ejemplo'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(
+      find.textContaining('Bases robadas (SB): Beto Ejemplo'),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
 
     // 6. En la lista, el juego terminado muestra su resultado.

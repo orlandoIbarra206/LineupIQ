@@ -51,7 +51,18 @@ class LiqMetricCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Text(label.toUpperCase(), style: tokens.text.caption),
+          // Igual que la cifra: con texto muy grande la etiqueta se achica en
+          // vez de partirse a media palabra ("RÉCOR-D").
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              label.toUpperCase(),
+              maxLines: 1,
+              softWrap: false,
+              style: tokens.text.caption,
+            ),
+          ),
           SizedBox(height: tokens.space.s8),
           // La cifra se reduce si no cabe (texto muy grande, tarjetas
           // angostas) en vez de partirse en dos líneas.

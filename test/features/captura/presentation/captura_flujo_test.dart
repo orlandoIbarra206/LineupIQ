@@ -72,7 +72,19 @@ Future<void> abrirCorreccion(WidgetTester tester) async {
 
 /// Anota un resultado con el botón de la cuadrícula ("1B", "K", "Out"…).
 Future<void> anotar(WidgetTester tester, String codigo) async {
-  await tester.tap(find.widgetWithText(LiqResultButton, codigo));
+  final Finder boton = find.widgetWithText(LiqResultButton, codigo);
+  // Con texto muy grande los resultados van dentro de la lista que se
+  // desplaza: hay que llevarlos a la vista, como haría la persona.
+  if (boton.evaluate().isEmpty) {
+    await tester.scrollUntilVisible(
+      boton,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+  }
+  await tester.ensureVisible(boton);
+  await tester.pumpAndSettle();
+  await tester.tap(boton);
   await esperarGuardado(tester);
 }
 

@@ -64,13 +64,20 @@ class PreferenciaRepositorioArchivo implements PreferenciaRepositorio {
     return hecho;
   }
 
+  // Se lee `_datos` después de esperar la carga, no el mapa con que terminó de
+  // cargar: cada escritura reemplaza `_datos` por una copia nueva y el mapa viejo
+  // ya no vale.
   @override
-  Future<String?> obtener(String clave) async => (await _cargar())[clave];
+  Future<String?> obtener(String clave) async {
+    await _cargar();
+    return _datos[clave];
+  }
 
   @override
   Stream<String?> observar(String clave) =>
       Stream<String?>.multi((StreamController<String?> c) async {
-        c.add((await _cargar())[clave]);
+        await _cargar();
+        c.add(_datos[clave]);
         final StreamSubscription<String> sub = _cambios.stream
             .where((String k) => k == clave)
             .listen((_) => c.add(_datos[clave]));
