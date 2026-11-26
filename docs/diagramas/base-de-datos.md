@@ -109,7 +109,8 @@ erDiagram
 | Usuario, credenciales (verificador y llave envuelta) y contador de intentos | `acceso.json` (carpeta privada de la app) | Hace falta leerlo **antes** de poder abrir la base cifrada |
 | Llave de la base protegida por el PIN | Keystore (Android) o Keychain (iOS) | Solo sale tras identificarse ante el teléfono |
 | Situación del juego (outs, corredores, bateador), marcador y estadísticas | **No se guardan**: se derivan de `evento_turno` y `carrera_rival` | Deshacer nunca deja un estado inconsistente |
-| Bloqueo automático y vibración | Tabla `preferencia` (dentro de la base cifrada) | Preferencias de la app |
+| Bloqueo automático, vibración y fecha del último respaldo | Tabla `preferencia` (dentro de la base cifrada) | Preferencias de la app |
+| Respaldo (`.lineupiq`) | Un archivo que la persona guarda donde quiera | La base **ya cifrada** (copiada con `VACUUM INTO`) más las credenciales de la cuenta, para abrirla con la contraseña que tenía al hacerlo. Ver `decisiones/0012` |
 
 ## Reglas de integridad
 

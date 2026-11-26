@@ -18,10 +18,13 @@ import '../core/data/repositorio_juego_drift.dart';
 import '../core/data/repositorio_jugador_drift.dart';
 import '../core/data/repositorio_preferencia_drift.dart';
 import '../core/data/repositorio_temporada_drift.dart';
+import '../core/data/selector_de_archivo_sistema.dart';
 import '../core/data/servicio_compartir_share_plus.dart';
+import '../core/data/servicio_respaldo_local.dart';
 import '../core/domain/acceso.dart';
 import '../core/domain/entidades.dart';
 import '../core/domain/repositorios.dart';
+import '../core/domain/respaldo.dart';
 import '../core/domain/servicios.dart';
 
 /// Proveedores raíz: la base de datos y los repositorios.
@@ -170,6 +173,35 @@ final llaveDeBaseProvider = Provider<LlaveDeBase>(
 /// El menú de compartir del sistema. Las pruebas lo sustituyen por uno falso.
 final servicioCompartirProvider = Provider<ServicioCompartir>(
   (Ref ref) => const ServicioCompartirSharePlus(),
+);
+
+/// El selector de archivos del sistema, para elegir un respaldo. Las pruebas lo
+/// sustituyen por uno falso.
+final selectorDeArchivoProvider = Provider<SelectorDeArchivo>(
+  (Ref ref) => const SelectorDeArchivoSistema(),
+);
+
+/// Respaldo y restauración de todos los datos del teléfono. Las pruebas lo
+/// sustituyen por uno falso o lo arman con una carpeta temporal.
+final servicioRespaldoProvider = Provider<ServicioRespaldo>(
+  (Ref ref) => ServicioRespaldoLocal(
+    base: ref.watch(baseDeDatosProvider),
+    acceso: ref.watch(preferenciaAccesoProvider),
+    derivador: ref.watch(derivadorDeClaveProvider),
+    ahora: ref.watch(relojProvider),
+    carpetaDeBase: getApplicationDocumentsDirectory,
+    almacenRapida: ref.watch(almacenLlaveRapidaProvider),
+  ),
+);
+
+/// Vuelve a leer la cuenta del archivo y a abrir la base de datos, como si la
+/// app arrancara de nuevo. Se llama después de restaurar un respaldo, que
+/// cambia los dos por debajo: el estado en memoria (sin cuenta, base abierta en
+/// claro) ya no vale. Arrastra a todo lo que depende de ellos: los
+/// repositorios, el acceso y las pantallas que los escuchan.
+final reiniciarCuentaYBaseProvider = Provider<void Function()>(
+  (Ref ref) =>
+      () => ref.invalidate(_cuentaLocalProvider),
 );
 
 /// El equipo activo, o `null` si todavía no se creó ninguno.

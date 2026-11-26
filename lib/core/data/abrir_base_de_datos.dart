@@ -77,6 +77,21 @@ void prepararArchivoCifrado(String ruta, String hex) {
   }
 }
 
+/// Comprueba que el archivo [ruta] sea una base **cifrada** que [hex] abre y
+/// devuelve la versión de su esquema. Lanza una [SqliteException] si la llave no
+/// la abre o si el archivo no está cifrado (una base en claro no pasa).
+int versionDeEsquemaCifrada(String ruta, String hex) {
+  _exigirCifrado();
+  final Database db = sqlite3.open(ruta, mode: OpenMode.readOnly);
+  try {
+    db.execute("PRAGMA hexkey = '$hex'");
+    db.select('select count(*) from sqlite_master');
+    return db.select('PRAGMA user_version').first.values.first! as int;
+  } finally {
+    db.close();
+  }
+}
+
 /// Lo que corre al abrir la conexión (en su propio hilo): poner la llave y
 /// comprobar que abre la base. Es una función aparte para que lo que viaja al
 /// otro hilo sea solo el texto de la llave.

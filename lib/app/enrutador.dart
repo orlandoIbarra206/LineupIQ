@@ -13,6 +13,7 @@ import '../features/auth/presentation/codigo_recuperacion_pantalla.dart';
 import '../features/auth/presentation/crear_cuenta_pantalla.dart';
 import '../features/auth/presentation/recuperar_pantalla.dart';
 import '../features/captura/presentation/captura_pantalla.dart';
+import '../features/datos/presentation/datos_pantalla.dart';
 import '../features/equipo/presentation/equipo_pantalla.dart';
 import '../features/equipo/presentation/jugador_formulario_pantalla.dart';
 import '../features/equipo/presentation/jugador_perfil_pantalla.dart';
@@ -174,6 +175,7 @@ final enrutadorProvider = Provider<GoRouter>((Ref ref) {
             path: 'seguridad',
             builder: (_, _) => const SeguridadPantalla(),
           ),
+          GoRoute(path: 'datos', builder: (_, _) => const DatosPantalla()),
         ],
       ),
       if (kDebugMode)

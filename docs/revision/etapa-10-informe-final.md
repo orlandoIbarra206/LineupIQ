@@ -51,7 +51,7 @@ emulador o en tu teléfono):
 - SB y CS como columnas del box score y en estadísticas de equipo y temporada (hoy solo perfil y nota al pie)
 - Wild pitch, passed ball, balk y pickoff como jugadas propias
 - Comparador de jugadores y sugeridor de alineación (la pestaña Lineup es una pantalla reservada)
-- Respaldo y exportación de todos los datos
+- ~~Respaldo y exportación de todos los datos~~ *(hecho: `0012`)*
 - Cuentas en la nube (implica costos y privacidad: necesita aprobación expresa)
 
 **Reglas que siguen como propuesta mía:** un robo mueve una sola base; el out al
@@ -60,9 +60,11 @@ solo.
 
 ## Riesgos y cosas que conviene saber
 
-1. **No hay respaldo.** Si desinstalas la app o pierdes el teléfono, se pierden
-   cuenta, equipo, jugadores y juegos. Ya lo dice "Acerca de". **Es el riesgo más
-   serio para un uso real**; el respaldo/exportación sería la siguiente mejora.
+1. **El respaldo es manual** *(actualizado después de este informe: ya existe,
+   ver `0012-respaldo-y-exportacion`)*. Desde Ajustes › Respaldo y hojas de cálculo
+   se genera un archivo cifrado con todo; sin él, si desinstalas la app o pierdes
+   el teléfono, se pierden cuenta, equipo, jugadores y juegos. **No hay respaldo
+   automático ni recordatorio**: hay que acordarse de hacerlo.
 2. **Sin contraseña ni código no hay recuperación**, por diseño (sin nube nadie
    puede restablecerla). Anotar el código en papel es obligatorio.
 3. **La contraseña ofrece protección real contra copias del archivo**, pero una

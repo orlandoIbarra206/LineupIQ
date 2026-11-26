@@ -45,6 +45,14 @@ abstract interface class AlmacenDeLlaveRapida {
   Future<void> borrar();
 }
 
+/// Deja elegir un archivo del teléfono (la nube, las descargas, un mensaje
+/// recibido) con el selector del sistema.
+abstract interface class SelectorDeArchivo {
+  /// El contenido del archivo elegido, o `null` si la persona canceló. Lanza
+  /// `FallaDatos` si no se pudo leer.
+  Future<Uint8List?> elegir();
+}
+
 /// Contratos de servicios del dispositivo. Como los repositorios, la interfaz
 /// vive en el dominio y la implementación en `core/data`.
 abstract interface class ServicioCompartir {

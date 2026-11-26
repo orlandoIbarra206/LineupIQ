@@ -91,7 +91,10 @@ void main() {
         );
         // Lo que la contraseña protege: ahora también cifra la base de datos.
         expect(find.textContaining('Tus datos están cifrados'), findsOneWidget);
-        expect(find.textContaining('Todavía no hay respaldo'), findsOneWidget);
+        expect(
+          find.textContaining('No hay respaldo automático'),
+          findsOneWidget,
+        );
       },
     );
   });

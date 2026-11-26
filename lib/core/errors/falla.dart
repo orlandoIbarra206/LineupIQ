@@ -50,6 +50,31 @@ final class FallaAcceso extends Falla {
   final DateTime? esperaHasta;
 }
 
+/// Por qué no se pudo restaurar un respaldo.
+enum MotivoRespaldo {
+  /// El archivo no es un respaldo de LineupIQ.
+  noEsRespaldo,
+
+  /// Es un respaldo, pero está incompleto o alterado.
+  danado,
+
+  /// Lo hizo una versión más nueva de la app.
+  deVersionNueva,
+
+  /// Este teléfono ya tiene una cuenta: restaurar la reemplazaría.
+  yaHayCuenta,
+
+  /// La contraseña (o el código de recuperación) no abre ese respaldo.
+  secretoIncorrecto,
+}
+
+/// No se pudo leer o restaurar un respaldo.
+final class FallaRespaldo extends Falla {
+  const FallaRespaldo(this.motivo, super.detalle);
+
+  final MotivoRespaldo motivo;
+}
+
 /// Este teléfono no puede hacer lo pedido (por ejemplo, proteger la llave con
 /// el PIN porque no tiene un bloqueo de pantalla o su Android es muy viejo).
 final class FallaNoDisponible extends Falla {

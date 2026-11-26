@@ -21,9 +21,11 @@ misericordia, robos).
 ## 2. Objetivos y alcance
 
 - **Dentro:** equipo y jugadores, juegos, captura en vivo con deshacer, robos,
-  estadísticas y gráficas, box score y exportación, cuenta local segura.
+  estadísticas y gráficas, box score y exportación, cuenta local segura, respaldo
+  cifrado con restauración y exportación a hojas de cálculo (`decisiones/0012`).
 - **Fuera (trabajo futuro):** nube, comparador de jugadores, sugeridor de
-  alineación, respaldo, wild pitch / passed ball / balk, iOS verificado.
+  alineación, respaldo automático, wild pitch / passed ball / balk, iOS
+  verificado.
 - Reglas de la liga **confirmadas por el usuario**; nunca se inventan datos
   deportivos.
 

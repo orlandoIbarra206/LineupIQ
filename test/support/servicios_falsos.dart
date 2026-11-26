@@ -41,6 +41,10 @@ class ServicioCompartirFalso implements ServicioCompartir {
   bool falla = false;
   Completer<void>? espera;
 
+  /// Lo que responde el sistema: por omisión la persona eligió dónde enviarlo.
+  /// Con [ResultadoCompartir.cancelado] se simula que cerró el menú sin elegir.
+  ResultadoCompartir resultado = ResultadoCompartir.compartido;
+
   @override
   Future<ResultadoCompartir> compartirArchivo({
     required Uint8List bytes,
@@ -63,7 +67,7 @@ class ServicioCompartirFalso implements ServicioCompartir {
         origen: origen,
       ),
     );
-    return ResultadoCompartir.compartido;
+    return resultado;
   }
 }
 

@@ -7,6 +7,7 @@ import '../../../core/domain/acceso.dart';
 import '../../../core/domain/nombre_usuario.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../design_system/design_system.dart';
+import '../../datos/presentation/restaurar_hoja.dart';
 import '../../equipo/domain/validacion_equipo.dart';
 import 'aviso_modo_local.dart';
 import 'crear_cuenta_view_model.dart';
@@ -228,6 +229,26 @@ class _CrearCuentaPantallaState extends ConsumerState<CrearCuentaPantalla> {
                             ],
                           ),
                         ),
+                        // Solo en una instalación nueva (sin cuenta ni equipo):
+                        // restaurar reemplaza todo lo que haya en el teléfono.
+                        if (pideCuenta && pideEquipo) ...<Widget>[
+                          SizedBox(height: tokens.space.s24),
+                          Text(
+                            l10n.bienvenidaRespaldoPregunta,
+                            style: tokens.text.bodySmall,
+                          ),
+                          SizedBox(height: tokens.space.s8),
+                          LiqButton.secondary(
+                            key: const ValueKey<String>(
+                              'restaurar-respaldo-inicio',
+                            ),
+                            label: l10n.botonRestaurarRespaldo,
+                            icon: Icons.restore,
+                            onPressed: enProceso
+                                ? null
+                                : () => mostrarHojaRestaurar(context),
+                          ),
+                        ],
                       ],
                     ),
                   ),

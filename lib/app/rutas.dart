@@ -63,6 +63,9 @@ abstract final class Rutas {
   /// Cambiar la contraseña y generar otro código de recuperación.
   static const String ajustesSeguridad = '/ajustes/seguridad';
 
+  /// Respaldo cifrado de todos los datos y exportación a hojas de cálculo.
+  static const String ajustesDatos = '/ajustes/datos';
+
   /// Catálogo del sistema de diseño. Solo existe en modo debug.
   static const String galeria = '/galeria';
 }

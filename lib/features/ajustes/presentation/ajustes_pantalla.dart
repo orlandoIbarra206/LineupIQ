@@ -158,6 +158,38 @@ class AjustesPantalla extends ConsumerWidget {
                         ),
                         SizedBox(height: tokens.space.s24),
                         _Seccion(
+                          titulo: l10n.ajustesSeccionDatos,
+                          child: LiqCard(
+                            key: const ValueKey<String>('ajustes-datos'),
+                            onTap: () => context.push(Rutas.ajustesDatos),
+                            semanticLabel: l10n.ajustesDatosFila,
+                            child: ExcludeSemantics(
+                              child: Row(
+                                children: <Widget>[
+                                  Icon(
+                                    Icons.backup_outlined,
+                                    size: 22,
+                                    color: tokens.colors.accent,
+                                  ),
+                                  SizedBox(width: tokens.space.s12),
+                                  Expanded(
+                                    child: Text(
+                                      l10n.ajustesDatosFila,
+                                      style: tokens.text.bodyStrong,
+                                    ),
+                                  ),
+                                  Icon(
+                                    Icons.chevron_right,
+                                    size: 24,
+                                    color: tokens.colors.textMuted,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        SizedBox(height: tokens.space.s24),
+                        _Seccion(
                           titulo: l10n.ajustesSeccionPreferencias,
                           child: LiqCard(
                             padding: EdgeInsets.symmetric(
