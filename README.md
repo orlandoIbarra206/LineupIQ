@@ -1,9 +1,9 @@
 # LineupIQ
 
 LineupIQ es una app para el entrenador de béisbol y softbol recreativo: anota cada
-turno al bat **en vivo y sin internet**, y calcula las estadísticas del equipo y de
-cada jugador. Tus datos se quedan en tu teléfono, protegidos con contraseña y
-cifrados, para que nadie más (tampoco el equipo rival) pueda verlos.
+turno al bat **en vivo, aun sin señal**, y calcula las estadísticas del equipo y de
+cada jugador. Tus datos se guardan cifrados en tu teléfono y en tu cuenta en la
+nube, donde solo tú puedes verlos (tampoco el equipo rival).
 
 Proyecto de la clase de aplicaciones móviles, hecho con Flutter y Dart. Interfaz en
 español (México).
@@ -17,6 +17,8 @@ solos.
 
 ## Principales funciones
 
+- **Registro e inicio de sesión** con correo y contraseña; tus datos se copian solos
+  a la nube y puedes recuperarlos en otro teléfono.
 - **Anotación en vivo** con un toque por turno: sencillo, doble, triple, jonrón,
   base por bolas, ponche, out, error, golpeado, sacrificio y jugada de selección.
 - **Robos de base**, corrección de corredores y **deshacer** el último turno.
@@ -31,20 +33,22 @@ solos.
 
 ## Seguridad y privacidad
 
-- Cuenta con contraseña y código de recuperación, bloqueo automático y entrada con
-  el PIN o la huella del teléfono.
-- **Base de datos cifrada:** sin la contraseña, el archivo no se puede leer.
-- **Respaldo cifrado** para guardar tus datos o pasarlos a otro teléfono.
-- **No usa internet:** la app no pide ese permiso y no envía nada fuera del
-  teléfono, salvo lo que tú compartas.
+- Cuenta con correo y contraseña (Firebase Authentication), recuperación por correo,
+  bloqueo automático y entrada con el PIN o la huella del teléfono.
+- **Base de datos local cifrada:** sin la contraseña, el archivo no se puede leer.
+- **Base de datos en la nube (Cloud Firestore)** con reglas que solo dejan leer y
+  escribir a cada quien lo suyo ([`firestore.rules`](firestore.rules)).
+- **Respaldo cifrado** en un archivo, además de la nube.
+- **Funciona sin señal:** se anota en el teléfono y se sube cuando vuelve la
+  conexión.
 
 ## Instalar en Android
 
 1. Descarga `LineupIQ.apk` del **Release** más reciente de este repositorio.
 2. Ábrelo en tu teléfono. Android te pedirá permitir instalar apps desde esa
    fuente.
-3. Crea tu cuenta y tu equipo, y **guarda el código de recuperación**: si olvidas la
-   contraseña es la única forma de volver a entrar.
+3. Crea tu cuenta y tu equipo (o inicia sesión si ya tenías cuenta). La primera vez
+   necesitas internet; después puedes anotar sin señal.
 
 Requiere Android 7 o más reciente; la entrada con PIN o huella, Android 9. No hay
 versión para iOS publicada.

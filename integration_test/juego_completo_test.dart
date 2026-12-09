@@ -11,12 +11,15 @@ import 'package:lineupiq/core/data/repositorio_autenticacion_local.dart';
 import 'package:lineupiq/core/data/repositorio_preferencia_drift.dart';
 import 'package:lineupiq/design_system/design_system.dart';
 
+import '../test/support/nube_falsa.dart';
+
 /// Recorre la app como lo haría un entrenador, de punta a punta y sin datos
 /// previos: crea el equipo, agrega jugadores, programa un juego con su orden al
 /// bat, lo inicia, captura turnos (con deshacer y una corrección), anota las
 /// carreras del rival, lo termina y revisa el resultado y el box score.
 ///
-/// Usa una base de datos en memoria: no toca los datos reales del dispositivo.
+/// Usa una base de datos en memoria y una nube de mentira: no toca los datos
+/// reales del dispositivo ni crea cuentas en Firebase.
 ///
 ///     flutter test integration_test/juego_completo_test.dart -d emulator-5554
 void main() {
@@ -98,6 +101,11 @@ void main() {
         overrides: [
           baseDeDatosProvider.overrideWithValue(db),
           autenticacionRepositorioProvider.overrideWithValue(cuenta),
+          preferenciaAccesoProvider.overrideWithValue(
+            RepositorioPreferenciaDrift(db, DateTime.now),
+          ),
+          cuentaNubeProvider.overrideWithValue(CuentaNubeFalsa()),
+          almacenNubeProvider.overrideWithValue(AlmacenNubeFalso()),
         ],
         child: const LineupIqApp(),
       ),
@@ -105,10 +113,11 @@ void main() {
     await esperar();
 
     paso('1 primer uso: crear la cuenta y el equipo');
-    // 1. Primer uso, sin datos: crear la cuenta local y el equipo con solo
-    // nombre de usuario, contraseña y nombre del equipo, con el aviso de modo
-    // local a la vista. La contraseña se guarda con el hash real (150 000
-    // iteraciones, en otro hilo): aquí se mide cuánto tarda en el dispositivo.
+    // 1. Primer uso, sin datos: crear la cuenta y el equipo con nombre de
+    // usuario, correo, contraseña y nombre del equipo, con el aviso de dónde se
+    // guardan los datos a la vista. La contraseña se guarda con el hash real
+    // (150 000 iteraciones, en otro hilo): aquí se mide cuánto tarda en el
+    // dispositivo.
     expect(find.text('Crea tu cuenta y tu equipo'), findsOneWidget);
     expect(
       find.byKey(const ValueKey<String>('aviso-modo-local')),
@@ -117,6 +126,10 @@ void main() {
     await tester.enterText(
       find.byKey(const ValueKey<String>('usuario-cuenta')),
       'Entrenador Ejemplo',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('correo-cuenta')),
+      'entrenador@ejemplo.com',
     );
     await tester.enterText(
       find.byKey(const ValueKey<String>('contrasena-cuenta')),
@@ -129,14 +142,10 @@ void main() {
     await tester.pumpAndSettle();
     final Stopwatch crear = Stopwatch()..start();
     await tocarClave('crear-cuenta');
-    // Antes de usar la app hay que confirmar que se guardó el código.
-    await esperarA(find.text('Guarda tu código de recuperación'));
+    await esperarA(find.text('Tu equipo no tiene jugadores'));
     debugPrint(
       'PASO: crear cuenta (2 hashes) tardó ${crear.elapsedMilliseconds} ms',
     );
-    expect(find.text('Guarda tu código de recuperación'), findsOneWidget);
-    await tocarClave('codigo-guardado');
-    await tocarClave('codigo-continuar');
     expect(find.text('Tu equipo no tiene jugadores'), findsOneWidget);
 
     paso('2 jugadores');

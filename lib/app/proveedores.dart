@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -8,8 +10,10 @@ import 'package:uuid/uuid.dart';
 import '../core/data/abrir_base_de_datos.dart';
 import '../core/data/almacen_llave_rapida_segura.dart';
 import '../core/data/base_de_datos.dart';
+import '../core/data/datos_del_telefono.dart';
 import '../core/data/derivador_pbkdf2.dart';
 import '../core/data/llave_de_datos.dart';
+import '../core/data/nube_firebase.dart';
 import '../core/data/preferencia_archivo.dart';
 import '../core/data/repositorio_autenticacion_local.dart';
 import '../core/data/repositorio_equipo_drift.dart';
@@ -21,8 +25,10 @@ import '../core/data/repositorio_temporada_drift.dart';
 import '../core/data/selector_de_archivo_sistema.dart';
 import '../core/data/servicio_compartir_share_plus.dart';
 import '../core/data/servicio_respaldo_local.dart';
+import '../core/data/sincronizador.dart';
 import '../core/domain/acceso.dart';
 import '../core/domain/entidades.dart';
+import '../core/domain/nube.dart';
 import '../core/domain/repositorios.dart';
 import '../core/domain/respaldo.dart';
 import '../core/domain/servicios.dart';
@@ -202,6 +208,45 @@ final servicioRespaldoProvider = Provider<ServicioRespaldo>(
 final reiniciarCuentaYBaseProvider = Provider<void Function()>(
   (Ref ref) =>
       () => ref.invalidate(_cuentaLocalProvider),
+);
+
+/// La cuenta en la nube (Firebase Authentication). Las pruebas la sustituyen por
+/// una falsa.
+final cuentaNubeProvider = Provider<CuentaNube>(
+  (Ref ref) =>
+      CuentaNubeFirebase(FirebaseAuth.instance, FirebaseFirestore.instance),
+);
+
+/// La base de datos en la nube (Cloud Firestore).
+final almacenNubeProvider = Provider<AlmacenNube>(
+  (Ref ref) =>
+      AlmacenNubeFirestore(FirebaseAuth.instance, FirebaseFirestore.instance),
+);
+
+/// Sube lo que cambia y baja los datos en un teléfono nuevo.
+final sincronizadorProvider = Provider<Sincronizador>(
+  (Ref ref) => Sincronizador(
+    ref.watch(baseDeDatosProvider),
+    ref.watch(almacenNubeProvider),
+    ref.watch(preferenciaRepositorioProvider),
+  ),
+);
+
+/// El correo de la cuenta en la nube de este teléfono, o `null` si la cuenta es
+/// solo local (de antes de la nube o restaurada de un respaldo).
+final correoVinculadoProvider = StreamProvider<String?>(
+  (Ref ref) =>
+      ref.watch(preferenciaAccesoProvider).observar(clavePreferenciaCorreo),
+);
+
+/// Borrar la cuenta y los datos de este teléfono (al salir de la cuenta).
+final datosDelTelefonoProvider = Provider<DatosDelTelefono>(
+  (Ref ref) => DatosDelTelefonoLocal(
+    base: ref.watch(baseDeDatosProvider),
+    acceso: ref.watch(preferenciaAccesoProvider),
+    carpetaDeBase: getApplicationDocumentsDirectory,
+    almacenRapida: ref.watch(almacenLlaveRapidaProvider),
+  ),
 );
 
 /// El equipo activo, o `null` si todavía no se creó ninguno.

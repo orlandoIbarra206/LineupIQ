@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lineupiq/app/lineup_app.dart';
 import 'package:lineupiq/app/proveedores.dart';
 import 'package:lineupiq/core/data/base_de_datos.dart';
 import 'package:lineupiq/core/data/repositorio_preferencia_drift.dart';
@@ -22,9 +23,20 @@ const ValueKey<String> avisoModoLocal = ValueKey<String>('aviso-modo-local');
 const ValueKey<String> cubierta = ValueKey<String>('cubierta-privacidad');
 
 const String textoAviso =
-    'Modo local: tu cuenta y tus datos viven solo en este teléfono, sin nube. '
-    'Si olvidas la contraseña, solo el código de recuperación te deja volver '
-    'a entrar.';
+    'Tu cuenta y tus datos se guardan en la nube, donde solo tú puedes verlos, '
+    'y cifrados en este teléfono. Puedes anotar sin señal.';
+
+const ValueKey<String> campoCorreo = ValueKey<String>('correo-cuenta');
+const String correoDePrueba = 'ana@ejemplo.com';
+
+/// Muestra la pantalla del código de recuperación (como al generar uno nuevo en
+/// Seguridad): las cuentas en la nube ya no la muestran al registrarse.
+Future<void> mostrarCodigo(WidgetTester tester) async {
+  ProviderScope.containerOf(tester.element(find.byType(LineupIqApp)))
+      .read(codigoPendienteProvider.notifier)
+      .mostrar('ABCD-EFGH-JKLM-NPQR');
+  await esperarDatos(tester);
+}
 
 /// Escribe en un campo. Si la lista todavía no lo construyó (queda fuera de la
 /// pantalla en un teléfono chico) la desplaza hasta él, como haría la persona.
@@ -624,8 +636,9 @@ void main() {
 
         expect(find.text('Protege tu equipo'), findsOneWidget);
         expect(find.text('Nombre del equipo'), findsNothing); // ya tiene uno
-        expect(find.byType(TextField), findsNWidgets(2));
+        expect(find.byType(TextField), findsNWidgets(3));
         await escribir(tester, const ValueKey<String>('usuario-cuenta'), 'Ana');
+        await escribir(tester, campoCorreo, correoDePrueba);
         await escribir(
           tester,
           const ValueKey<String>('contrasena-cuenta'),
@@ -633,7 +646,8 @@ void main() {
         );
         await tocar(tester, const ValueKey<String>('crear-cuenta'));
 
-        expect(find.text('Guarda tu código de recuperación'), findsOneWidget);
+        expect(nubeDePrueba.cuentas.keys, <String>[correoDePrueba]);
+        expect(find.byType(LiqNavBar), findsOneWidget);
         // Su equipo sigue ahí, sin duplicarse.
         expect(
           (await tester.runAsync(() => db.select(db.equipos).get()))!,
@@ -685,19 +699,22 @@ void main() {
       await abrirApp(tester, acceso: AccesoInicial.sinCuenta);
 
       await escribir(tester, const ValueKey<String>('usuario-cuenta'), 'Ana');
+      await escribir(tester, campoCorreo, correoDePrueba);
       await escribir(
         tester,
         const ValueKey<String>('contrasena-cuenta'),
         'clave-segura-1',
       );
-      await tester.enterText(
-        find.byKey(const ValueKey<String>('equipo-cuenta')),
+      await escribir(
+        tester,
+        const ValueKey<String>('equipo-cuenta'),
         'Halcones de Ejemplo',
       );
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await esperarDatos(tester);
 
-      expect(find.text('Guarda tu código de recuperación'), findsOneWidget);
+      expect(nubeDePrueba.cuentas.keys, <String>[correoDePrueba]);
+      expect(find.text('Halcones de Ejemplo'), findsOneWidget);
     });
   });
 
@@ -754,19 +771,8 @@ void main() {
         tester,
       ) async {
         final SemanticsHandle handle = tester.ensureSemantics();
-        await abrirApp(tester, acceso: AccesoInicial.sinCuenta, tamano: tamano);
-        await escribir(tester, const ValueKey<String>('usuario-cuenta'), 'Ana');
-        await escribir(
-          tester,
-          const ValueKey<String>('contrasena-cuenta'),
-          'clave-segura-1',
-        );
-        await escribir(
-          tester,
-          const ValueKey<String>('equipo-cuenta'),
-          'Halcones de Ejemplo',
-        );
-        await tocar(tester, const ValueKey<String>('crear-cuenta'));
+        await abrirApp(tester, conEquipo: true, tamano: tamano);
+        await mostrarCodigo(tester);
         expect(find.text('Guarda tu código de recuperación'), findsOneWidget);
 
         await comprobarGuias(tester);
@@ -778,19 +784,8 @@ void main() {
       tester,
     ) async {
       final SemanticsHandle handle = tester.ensureSemantics();
-      await abrirApp(tester, acceso: AccesoInicial.sinCuenta);
-      await escribir(tester, const ValueKey<String>('usuario-cuenta'), 'Ana');
-      await escribir(
-        tester,
-        const ValueKey<String>('contrasena-cuenta'),
-        'clave-segura-1',
-      );
-      await escribir(
-        tester,
-        const ValueKey<String>('equipo-cuenta'),
-        'Halcones de Ejemplo',
-      );
-      await tocar(tester, const ValueKey<String>('crear-cuenta'));
+      await abrirApp(tester, conEquipo: true);
+      await mostrarCodigo(tester);
 
       final String codigo = leerCodigo(tester);
       final String leido = codigo

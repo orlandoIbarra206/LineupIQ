@@ -68,10 +68,7 @@ void main() {
         await irAAjustes(tester);
 
         expect(find.text(usuarioDePrueba), findsOneWidget);
-        expect(
-          find.text('Tu cuenta vive solo en este teléfono.'),
-          findsOneWidget,
-        );
+        expect(find.textContaining('La app se bloquea sola'), findsOneWidget);
         expect(find.text('Equipo Ejemplo'), findsOneWidget);
         expect(find.text('Slowpitch'), findsOneWidget);
         // Seguridad: bloqueo automático (5 minutos por omisión) y la entrada a
@@ -92,7 +89,7 @@ void main() {
         // Lo que la contraseña protege: ahora también cifra la base de datos.
         expect(find.textContaining('Tus datos están cifrados'), findsOneWidget);
         expect(
-          find.textContaining('No hay respaldo automático'),
+          find.textContaining('los datos se copian solos'),
           findsOneWidget,
         );
       },
@@ -110,6 +107,8 @@ void main() {
     ) async {
       final BaseDeDatos db = await abrirApp(tester, conEquipo: true);
       await irAAjustes(tester);
+      await tester.ensureVisible(uno);
+      await tester.pumpAndSettle();
 
       await tester.tap(uno);
       await esperarDatos(tester);

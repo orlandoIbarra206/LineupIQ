@@ -384,6 +384,14 @@ class RepositorioAutenticacionLocal
   }
 
   @override
+  Future<void> comprobarContrasena(String contrasena) async {
+    await _asegurarCargado();
+    final Credencial? credencial = _contrasena;
+    if (credencial == null) throw const FallaRegla('No hay cuenta');
+    await _exigir(credencial, contrasena, que: 'Contraseña');
+  }
+
+  @override
   Future<void> cambiarContrasena({
     required String actual,
     required String nueva,

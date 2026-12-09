@@ -9,12 +9,15 @@ import '../../../core/l10n/l10n.dart';
 import '../../../design_system/design_system.dart';
 import '../../datos/presentation/restaurar_hoja.dart';
 import '../../equipo/domain/validacion_equipo.dart';
+import '../../nube/presentation/cuenta_nube_view_model.dart';
+import '../../nube/presentation/etiquetas_nube.dart';
 import 'aviso_modo_local.dart';
 import 'crear_cuenta_view_model.dart';
 import 'etiquetas_acceso.dart';
 
-/// Primer uso: crear la cuenta y el equipo con solo tres datos (nombre de
-/// usuario, contraseña y nombre del equipo). Sin datos de ejemplo.
+/// Primer uso: crear la cuenta en la nube y el equipo (nombre, correo,
+/// contraseña y equipo) o iniciar sesión con una cuenta que ya existe. Sin datos
+/// de ejemplo.
 ///
 /// Pide solo lo que falta: quien ya tenía equipo de una versión sin contraseña
 /// solo crea su cuenta, y quien tiene cuenta pero no equipo solo crea el equipo.
@@ -29,9 +32,11 @@ class CrearCuentaPantalla extends ConsumerStatefulWidget {
 class _CrearCuentaPantallaState extends ConsumerState<CrearCuentaPantalla> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   final FocusNode _usuarioFocus = FocusNode();
+  final FocusNode _correoFocus = FocusNode();
   final FocusNode _contrasenaFocus = FocusNode();
   final FocusNode _equipoFocus = FocusNode();
   final TextEditingController _usuario = TextEditingController();
+  final TextEditingController _correo = TextEditingController();
   final TextEditingController _contrasena = TextEditingController();
   final TextEditingController _equipo = TextEditingController();
 
@@ -42,6 +47,8 @@ class _CrearCuentaPantallaState extends ConsumerState<CrearCuentaPantalla> {
   @override
   void dispose() {
     _usuarioFocus.dispose();
+    _correoFocus.dispose();
+    _correo.dispose();
     _contrasenaFocus.dispose();
     _equipoFocus.dispose();
     _usuario.dispose();
@@ -71,12 +78,23 @@ class _CrearCuentaPantallaState extends ConsumerState<CrearCuentaPantalla> {
     };
   }
 
-  void _crear({required bool pideCuenta, required bool pideEquipo}) {
+  String? _validarCorreo(String? texto) =>
+      esCorreo(texto ?? '') ? null : context.l10n.errorCorreo;
+
+  void _enviar({
+    required bool pideCuenta,
+    required bool pideEquipo,
+    required bool entrar,
+  }) {
     if (!_formKey.currentState!.validate()) {
       setState(() => _autovalidar = AutovalidateMode.onUserInteraction);
       // Primer campo inválido en orden visual.
-      if (pideCuenta && NombreUsuario.validar(_usuario.text) != null) {
+      if (pideCuenta &&
+          !entrar &&
+          NombreUsuario.validar(_usuario.text) != null) {
         _usuarioFocus.requestFocus();
+      } else if (pideCuenta && !esCorreo(_correo.text)) {
+        _correoFocus.requestFocus();
       } else if (pideCuenta &&
           ReglasContrasena.validar(_contrasena.text) != null) {
         _contrasenaFocus.requestFocus();
@@ -85,13 +103,24 @@ class _CrearCuentaPantallaState extends ConsumerState<CrearCuentaPantalla> {
       }
       return;
     }
-    ref
-        .read(crearCuentaProvider.notifier)
-        .crear(
-          usuario: _usuario.text,
-          contrasena: _contrasena.text,
-          equipo: _equipo.text,
-        );
+    if (!pideCuenta) {
+      // Ya hay cuenta: solo falta el equipo.
+      ref.read(crearCuentaProvider.notifier).crear(equipo: _equipo.text);
+      return;
+    }
+    final CuentaNubeViewModel nube = ref.read(
+      cuentaNubeAccionesProvider.notifier,
+    );
+    if (entrar) {
+      nube.entrar(correo: _correo.text, contrasena: _contrasena.text);
+    } else {
+      nube.registrar(
+        nombre: _usuario.text,
+        correo: _correo.text,
+        contrasena: _contrasena.text,
+        equipo: _equipo.text,
+      );
+    }
   }
 
   @override
@@ -99,15 +128,31 @@ class _CrearCuentaPantallaState extends ConsumerState<CrearCuentaPantalla> {
     final LiqTokens tokens = context.liq;
     final AppLocalizations l10n = context.l10n;
     final CrearCuentaEstado estado = ref.watch(crearCuentaProvider);
-    final bool enProceso = estado is CrearCuentaEnProceso;
-    final bool errorAlGuardar = estado is CrearCuentaConError;
+    final CuentaNubeEstado nube = ref.watch(cuentaNubeAccionesProvider);
+    final bool enProceso = estado is CrearCuentaEnProceso || nube.enProceso;
     final bool pideCuenta = ref.watch(accesoProvider).value is SinCuenta;
     final bool pideEquipo = ref.watch(equipoActivoProvider).value == null;
+    final bool modoEntrar = ref.watch(modoEntrarProvider);
+    // Instalación nueva: se puede crear una cuenta, entrar con una que ya existe
+    // o restaurar un respaldo. (Al entrar, el equipo aparece mientras se baja.)
+    final bool nueva = pideCuenta && (pideEquipo || modoEntrar);
+    final bool entrar = nueva && modoEntrar;
+    final bool campoEquipo = pideEquipo && !entrar;
+    final String? mensajeError = nube.falla != null
+        ? mensajeDeNube(l10n, nube.falla!, ref.watch(relojProvider)())
+        : estado is CrearCuentaConError
+        ? l10n.errorCrearCuenta
+        : null;
 
     final (String titulo, String subtitulo, String boton) = switch ((
       pideCuenta,
       pideEquipo,
     )) {
+      _ when entrar => (
+        l10n.cuentaTituloEntrar,
+        l10n.cuentaSubtituloEntrar,
+        l10n.botonIniciarSesion,
+      ),
       (true, false) => (
         l10n.cuentaTituloSoloCuenta,
         l10n.cuentaSubtituloSoloCuenta,
@@ -121,7 +166,11 @@ class _CrearCuentaPantallaState extends ConsumerState<CrearCuentaPantalla> {
       _ => (l10n.cuentaTitulo, l10n.cuentaSubtitulo, l10n.botonCrearCuenta),
     };
 
-    void enviar() => _crear(pideCuenta: pideCuenta, pideEquipo: pideEquipo);
+    void enviar() => _enviar(
+      pideCuenta: pideCuenta,
+      pideEquipo: campoEquipo,
+      entrar: entrar,
+    );
 
     return Scaffold(
       body: SafeArea(
@@ -160,7 +209,27 @@ class _CrearCuentaPantallaState extends ConsumerState<CrearCuentaPantalla> {
                             color: tokens.colors.textMuted,
                           ),
                         ),
-                        if (pideCuenta) ...<Widget>[
+                        if (nueva) ...<Widget>[
+                          SizedBox(height: tokens.space.s24),
+                          LiqSegmentedControl(
+                            key: const ValueKey<String>('modo-cuenta'),
+                            options: <String>[
+                              l10n.modoCrearCuenta,
+                              l10n.modoIniciarSesion,
+                            ],
+                            selectedIndex: entrar ? 1 : 0,
+                            onChanged: (int i) {
+                              if (enProceso) return;
+                              ref
+                                  .read(cuentaNubeAccionesProvider.notifier)
+                                  .limpiar();
+                              ref
+                                  .read(modoEntrarProvider.notifier)
+                                  .elegir(i == 1);
+                            },
+                          ),
+                        ],
+                        if (pideCuenta && !entrar) ...<Widget>[
                           SizedBox(height: tokens.space.s24),
                           const AvisoModoLocal(),
                         ],
@@ -170,7 +239,7 @@ class _CrearCuentaPantallaState extends ConsumerState<CrearCuentaPantalla> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: <Widget>[
-                              if (pideCuenta) ...<Widget>[
+                              if (pideCuenta && !entrar) ...<Widget>[
                                 LiqTextField(
                                   key: const ValueKey<String>('usuario-cuenta'),
                                   label: l10n.campoUsuario,
@@ -191,6 +260,19 @@ class _CrearCuentaPantallaState extends ConsumerState<CrearCuentaPantalla> {
                                   textInputAction: TextInputAction.next,
                                 ),
                                 SizedBox(height: tokens.space.s8),
+                              ],
+                              if (pideCuenta) ...<Widget>[
+                                LiqTextField(
+                                  key: const ValueKey<String>('correo-cuenta'),
+                                  label: l10n.campoCorreo,
+                                  controller: _correo,
+                                  focusNode: _correoFocus,
+                                  validator: _validarCorreo,
+                                  autovalidateMode: _autovalidar,
+                                  keyboardType: TextInputType.emailAddress,
+                                  textInputAction: TextInputAction.next,
+                                ),
+                                SizedBox(height: tokens.space.s8),
                                 LiqCampoContrasena(
                                   key: const ValueKey<String>(
                                     'contrasena-cuenta',
@@ -200,18 +282,20 @@ class _CrearCuentaPantallaState extends ConsumerState<CrearCuentaPantalla> {
                                   focusNode: _contrasenaFocus,
                                   validator: _validarContrasena,
                                   autovalidateMode: _autovalidar,
-                                  ayuda: l10n.cuentaAyudaContrasena,
+                                  ayuda: entrar
+                                      ? null
+                                      : l10n.cuentaAyudaContrasena,
                                   etiquetaMostrar: l10n.accionMostrarContrasena,
                                   etiquetaOcultar: l10n.accionOcultarContrasena,
-                                  textInputAction: pideEquipo
+                                  textInputAction: campoEquipo
                                       ? TextInputAction.next
                                       : TextInputAction.done,
-                                  onFieldSubmitted: pideEquipo
+                                  onFieldSubmitted: campoEquipo
                                       ? null
                                       : (_) => enviar(),
                                 ),
                               ],
-                              if (pideEquipo) ...<Widget>[
+                              if (campoEquipo) ...<Widget>[
                                 if (pideCuenta)
                                   SizedBox(height: tokens.space.s8),
                                 LiqTextField(
@@ -231,7 +315,7 @@ class _CrearCuentaPantallaState extends ConsumerState<CrearCuentaPantalla> {
                         ),
                         // Solo en una instalación nueva (sin cuenta ni equipo):
                         // restaurar reemplaza todo lo que haya en el teléfono.
-                        if (pideCuenta && pideEquipo) ...<Widget>[
+                        if (nueva) ...<Widget>[
                           SizedBox(height: tokens.space.s24),
                           Text(
                             l10n.bienvenidaRespaldoPregunta,
@@ -263,11 +347,12 @@ class _CrearCuentaPantallaState extends ConsumerState<CrearCuentaPantalla> {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: <Widget>[
-                        if (errorAlGuardar) ...<Widget>[
+                        if (mensajeError != null) ...<Widget>[
                           Semantics(
                             liveRegion: true,
                             child: Text(
-                              l10n.errorCrearCuenta,
+                              mensajeError,
+                              key: const ValueKey<String>('error-cuenta'),
                               style: tokens.text.bodySmall.copyWith(
                                 color: tokens.colors.dangerOnTint,
                               ),
@@ -277,7 +362,7 @@ class _CrearCuentaPantallaState extends ConsumerState<CrearCuentaPantalla> {
                         ],
                         LiqButton.primary(
                           key: const ValueKey<String>('crear-cuenta'),
-                          label: boton,
+                          label: nube.enProceso ? l10n.cuentaConectando : boton,
                           onPressed: enProceso ? null : enviar,
                         ),
                       ],

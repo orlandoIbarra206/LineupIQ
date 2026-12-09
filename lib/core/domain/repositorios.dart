@@ -170,6 +170,10 @@ abstract interface class AutenticacionRepositorio {
   /// dato del equipo.
   Future<void> cerrarSesion();
 
+  /// Comprueba que [contrasena] sea la correcta sin cambiar nada. Cuenta para
+  /// el bloqueo por intentos como cualquier otra comprobación.
+  Future<void> comprobarContrasena(String contrasena);
+
   /// Cambia la contraseña. Pide la actual otra vez, aunque la sesión esté
   /// abierta. El código de recuperación no cambia.
   Future<void> cambiarContrasena({

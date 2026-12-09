@@ -8,6 +8,7 @@ import '../../../core/errors/falla.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../design_system/design_system.dart';
 import '../../auth/presentation/etiquetas_acceso.dart';
+import '../../nube/presentation/etiquetas_nube.dart';
 import 'seguridad_view_model.dart';
 
 /// Seguridad: cambiar la contraseña y generar otro código de recuperación. Las
@@ -100,6 +101,9 @@ class _SeguridadPantallaState extends ConsumerState<SeguridadPantalla> {
 
     String? mensajeDe(SeccionSeguridad seccion, String generico) {
       if (estado.seccion != seccion || estado.falla == null) return null;
+      if (estado.falla is FallaNube) {
+        return mensajeDeNube(l10n, estado.falla!, ahora);
+      }
       return mensajeDeAcceso(l10n, estado.falla, ahora) ?? generico;
     }
 

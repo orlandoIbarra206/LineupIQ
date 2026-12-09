@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/proveedores.dart';
+import '../../../core/data/datos_del_telefono.dart';
+import '../../../core/domain/nube.dart';
 import '../../../core/domain/repositorios.dart';
 import '../../../core/errors/falla.dart';
 
@@ -39,12 +43,43 @@ class EntrarViewModel extends Notifier<EntrarEstado> {
     final AutenticacionRepositorio repositorio = ref.read(
       autenticacionRepositorioProvider,
     );
+    final PreferenciaRepositorio acceso = ref.read(preferenciaAccesoProvider);
+    final CuentaNube? nube = _cuentaNube();
     state = const EntrarEnProceso();
     try {
       await repositorio.iniciarSesion(contrasena);
+      if (nube != null) {
+        unawaited(_reconectarNube(nube, acceso, contrasena));
+      }
       if (ref.mounted) state = const EntrarInactivo();
     } on Falla catch (falla) {
       if (ref.mounted) state = EntrarConError(falla);
+    }
+  }
+
+  /// `null` si Firebase no está disponible: abrir la app nunca depende de él.
+  CuentaNube? _cuentaNube() {
+    try {
+      return ref.read(cuentaNubeProvider);
+    } on Object {
+      return null;
+    }
+  }
+
+  /// Si la sesión de la nube se perdió (caducó o se cerró) y hay señal, se
+  /// vuelve a abrir con la contraseña recién escrita. Sin señal no pasa nada:
+  /// la app funciona igual y se intentará la próxima vez.
+  Future<void> _reconectarNube(
+    CuentaNube nube,
+    PreferenciaRepositorio acceso,
+    String contrasena,
+  ) async {
+    try {
+      final String? correo = await acceso.obtener(clavePreferenciaCorreo);
+      if (correo == null || nube.correoActual != null) return;
+      await nube.entrar(correo: correo, contrasena: contrasena);
+    } on Object {
+      // Sin señal o sin Firebase: se usa solo la base del teléfono.
     }
   }
 

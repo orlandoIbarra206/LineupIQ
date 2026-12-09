@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/proveedores.dart';
+import '../../../core/data/datos_del_telefono.dart';
 import '../../../core/domain/acceso.dart';
+import '../../../core/domain/nube.dart';
 import '../../../core/domain/repositorios.dart';
 import '../../../core/errors/falla.dart';
 
@@ -49,11 +51,23 @@ class SeguridadViewModel extends Notifier<SeguridadEstado> {
     final AutenticacionRepositorio repositorio = ref.read(
       autenticacionRepositorioProvider,
     );
+    final PreferenciaRepositorio acceso = ref.read(preferenciaAccesoProvider);
     state = const SeguridadEstado(
       enProceso: true,
       seccion: SeccionSeguridad.cambiarContrasena,
     );
     try {
+      final String? correo = await acceso.obtener(clavePreferenciaCorreo);
+      if (correo != null) {
+        // Primero se comprueba aquí (cuenta los intentos) y luego se cambia en
+        // la nube: si la nube falla, la contraseña del teléfono no cambia.
+        await repositorio.comprobarContrasena(actual);
+        final CuentaNube cuenta = ref.read(cuentaNubeProvider);
+        if (cuenta.correoActual == null) {
+          await cuenta.entrar(correo: correo, contrasena: actual);
+        }
+        await cuenta.cambiarContrasena(actual: actual, nueva: nueva);
+      }
       await repositorio.cambiarContrasena(actual: actual, nueva: nueva);
       if (ref.mounted) {
         state = const SeguridadEstado(

@@ -75,6 +75,29 @@ final class FallaRespaldo extends Falla {
   final MotivoRespaldo motivo;
 }
 
+/// Por qué falló algo de la cuenta o los datos en la nube.
+enum MotivoNube {
+  sinInternet,
+  correoEnUso,
+  correoInvalido,
+
+  /// El correo no existe o la contraseña no es la correcta.
+  credenciales,
+  contrasenaDebil,
+  demasiadosIntentos,
+
+  /// No hay sesión en la nube (hay que volver a entrar).
+  sinSesion,
+  otro,
+}
+
+/// Falló la cuenta o la base de datos en la nube.
+final class FallaNube extends Falla {
+  const FallaNube(this.motivo, super.detalle);
+
+  final MotivoNube motivo;
+}
+
 /// Este teléfono no puede hacer lo pedido (por ejemplo, proteger la llave con
 /// el PIN porque no tiene un bloqueo de pantalla o su Android es muy viejo).
 final class FallaNoDisponible extends Falla {

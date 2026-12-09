@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lineupiq/app/enrutador.dart';
+import 'package:lineupiq/app/lineup_app.dart';
+import 'package:lineupiq/app/proveedores.dart';
 import 'package:lineupiq/app/rutas.dart';
 import 'package:lineupiq/core/data/base_de_datos.dart';
 import 'package:lineupiq/core/domain/acceso.dart';
@@ -178,8 +180,11 @@ void main() {
 
       expect(find.text('Crea tu cuenta y tu equipo'), findsOneWidget);
       expect(find.text('Crear cuenta y equipo'), findsOneWidget);
-      // Solo tres datos: usuario, contraseña y nombre del equipo.
-      expect(find.byType(TextField), findsNWidgets(3));
+      // Cuatro datos: nombre, correo, contraseña y nombre del equipo; o iniciar
+      // sesión con una cuenta que ya existe.
+      expect(find.byType(TextField), findsNWidgets(4));
+      expect(find.text('Iniciar sesión'), findsOneWidget);
+      expect(find.text('Correo'), findsOneWidget);
       expect(find.text('Nombre de usuario'), findsOneWidget);
       expect(find.text('Contraseña'), findsOneWidget);
       expect(find.text('Nombre del equipo'), findsOneWidget);
@@ -227,7 +232,7 @@ void main() {
       );
     });
 
-    testApp('crear la cuenta pasa por el código y termina en Equipo', (
+    testApp('crear la cuenta la registra en la nube y termina en Equipo', (
       tester,
     ) async {
       final BaseDeDatos db = await abrirApp(
@@ -238,6 +243,10 @@ void main() {
       await tester.enterText(
         find.byKey(const ValueKey<String>('usuario-cuenta')),
         '  Ana Pérez ',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey<String>('correo-cuenta')),
+        'ana@ejemplo.com',
       );
       await tester.enterText(
         find.byKey(const ValueKey<String>('contrasena-cuenta')),
@@ -251,22 +260,7 @@ void main() {
       await tester.tap(find.text('Crear cuenta y equipo'));
       await esperarDatos(tester);
 
-      // Antes de usar la app hay que ver y confirmar el código de recuperación.
-      expect(find.text('Guarda tu código de recuperación'), findsOneWidget);
-      expect(find.byType(LiqNavBar), findsNothing);
-      final String codigo = <String>[
-        for (int i = 0; i < 4; i++)
-          tester
-              .widget<Text>(find.byKey(ValueKey<String>('codigo-grupo-$i')))
-              .data!,
-      ].join('-');
-      expect(codigo, matches(RegExp(r'^[A-Z2-9]{4}(-[A-Z2-9]{4}){3}$')));
-
-      await tester.tap(find.byKey(const ValueKey<String>('codigo-guardado')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey<String>('codigo-continuar')));
-      await esperarDatos(tester);
-
+      expect(nubeDePrueba.cuentas.keys, <String>['ana@ejemplo.com']);
       for (final String etiqueta in <String>[
         'Inicio',
         'Juegos',
@@ -302,31 +296,20 @@ void main() {
           f.clave: f.valor,
       };
       expect(prefs['cuenta.usuario'], 'Ana Pérez'); // sin espacios
-      // La contraseña y el código solo existen como huella.
+      expect(prefs['cuenta.correo'], 'ana@ejemplo.com');
+      // La contraseña solo existe como huella.
       for (final MapEntry<String, String> e in prefs.entries) {
         expect(e.value, isNot(contains('clave-segura-1')), reason: e.key);
-        expect(e.value, isNot(contains(codigo.replaceAll('-', ''))));
       }
     });
 
     testApp('el código no se puede saltar: hay que confirmar que se guardó', (
       tester,
     ) async {
-      await abrirApp(tester, acceso: AccesoInicial.sinCuenta);
-      await tester.enterText(
-        find.byKey(const ValueKey<String>('usuario-cuenta')),
-        'Ana',
-      );
-      await tester.enterText(
-        find.byKey(const ValueKey<String>('contrasena-cuenta')),
-        'clave-segura-1',
-      );
-      await tester.enterText(
-        find.byKey(const ValueKey<String>('equipo-cuenta')),
-        'Halcones de Ejemplo',
-      );
-      await tester.pump();
-      await tester.tap(find.text('Crear cuenta y equipo'));
+      await abrirApp(tester, conEquipo: true);
+      ProviderScope.containerOf(tester.element(find.byType(LineupIqApp)))
+          .read(codigoPendienteProvider.notifier)
+          .mostrar('ABCD-EFGH-JKLM-NPQR');
       await esperarDatos(tester);
 
       // El botón está apagado hasta marcar la confirmación.

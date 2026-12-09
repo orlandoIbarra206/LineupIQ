@@ -21,6 +21,7 @@ import 'package:lineupiq/features/captura/domain/maquina_juego.dart';
 import 'package:lineupiq/features/captura/domain/situacion_juego.dart';
 
 import 'almacen_rapido_falso.dart';
+import 'nube_falsa.dart';
 
 /// Base en memoria de la prueba en curso.
 BaseDeDatos? _db;
@@ -59,6 +60,13 @@ const int iteracionesDePrueba = 2;
 String codigoDeRecuperacionDePrueba = '';
 
 RepositorioAutenticacionLocal? _auth;
+
+CuentaNubeFalsa _nube = CuentaNubeFalsa();
+AlmacenNubeFalso _almacenNube = AlmacenNubeFalso();
+
+/// La cuenta y la base en la nube (falsas) de la prueba en curso.
+CuentaNubeFalsa get nubeDePrueba => _nube;
+AlmacenNubeFalso get almacenNubeDePrueba => _almacenNube;
 AlmacenDeLlaveRapidaFalso? _rapida;
 
 /// El almacén falso de la llave protegida por el PIN del teléfono (en la prueba
@@ -90,6 +98,8 @@ Future<BaseDeDatos> abrirApp(
 
   final BaseDeDatos db = _db = BaseDeDatos(NativeDatabase.memory());
   final Reloj ahora = reloj ?? DateTime.now;
+  _nube = CuentaNubeFalsa();
+  _almacenNube = AlmacenNubeFalso();
 
   // La cuenta se crea con otra instancia del repositorio y se le pasa a la app
   // ya armada: así la sesión abierta (que solo vive en memoria) llega abierta.
@@ -130,6 +140,12 @@ Future<BaseDeDatos> abrirApp(
       overrides: [
         baseDeDatosProvider.overrideWithValue(db),
         autenticacionRepositorioProvider.overrideWithValue(auth),
+        // La cuenta se lee de las mismas preferencias que usa `auth`.
+        preferenciaAccesoProvider.overrideWithValue(
+          RepositorioPreferenciaDrift(db, ahora),
+        ),
+        cuentaNubeProvider.overrideWithValue(_nube),
+        almacenNubeProvider.overrideWithValue(_almacenNube),
         if (reloj != null) relojProvider.overrideWithValue(reloj),
         ...overrides,
       ],

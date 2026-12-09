@@ -682,7 +682,7 @@
     }
   },
 
-  "sesionAvisoModoLocal": "Modo local: tu cuenta y tus datos viven solo en este teléfono, sin nube. Si olvidas la contraseña, solo el código de recuperación te deja volver a entrar.",
+  "sesionAvisoModoLocal": "Tu cuenta y tus datos se guardan en la nube, donde solo tú puedes verlos, y cifrados en este teléfono. Puedes anotar sin señal.",
   "campoUsuario": "Nombre de usuario",
   "campoContrasena": "Contraseña",
   "campoContrasenaNueva": "Contraseña nueva",
@@ -742,7 +742,7 @@
   "ajustesSeccionSesion": "Sesión",
   "botonCerrarSesion": "Cerrar sesión",
   "confirmarCerrarSesionTitulo": "¿Cerrar la sesión?",
-  "ajustesSesionNota": "Tu cuenta vive solo en este teléfono.",
+  "ajustesSesionNota": "La app se bloquea sola y tus datos están cifrados en este teléfono.",
   "confirmarCerrarSesionMensaje": "Tu equipo, tus juegos y tus estadísticas se quedan en este teléfono. Para volver a entrar necesitarás tu contraseña.",
   "botonConfirmarCerrarSesion": "Sí, cerrar sesión",
   "errorCerrarSesion": "No pudimos cerrar la sesión. Intenta de nuevo.",
@@ -788,9 +788,9 @@
   "ajustesVibracionTitulo": "Vibración al anotar",
   "ajustesVibracionDescripcion": "Una vibración leve al tocar un resultado o una base durante la captura.",
   "ajustesSeccionAcerca": "Acerca de",
-  "ajustesAcercaPrivacidad": "Tus datos se guardan solo en este teléfono y se abren con tu contraseña. Salen de aquí únicamente cuando tú compartes un box score.",
+  "ajustesAcercaPrivacidad": "Tus datos se guardan cifrados en este teléfono y se copian a tu cuenta en la nube (Firebase), donde solo tú puedes verlos. Fuera de eso, salen únicamente cuando tú compartes.",
   "ajustesAcercaLimite": "Tus datos están cifrados con una llave que solo tu contraseña (o el código de recuperación) abre: sin ellos, nadie puede leerlos, ni tú. Protege también el teléfono con su bloqueo de pantalla.",
-  "ajustesAcercaRespaldo": "No hay respaldo automático ni en la nube: los respaldos los haces tú desde Respaldo y datos. Si borras la app o cambias de teléfono sin uno, tus datos se pierden.",
+  "ajustesAcercaRespaldo": "Con tu cuenta en la nube los datos se copian solos. Además puedes guardar un respaldo en un archivo desde Respaldo y datos.",
 
   "ajustesSeccionDatos": "Datos",
   "ajustesDatosFila": "Respaldo y hojas de cálculo",
@@ -847,6 +847,53 @@
   "errorRespaldoSecreto": "Esa contraseña o ese código no abre este respaldo.",
   "errorRespaldoLeer": "No pudimos abrir el archivo. Intenta de nuevo.",
   "errorRespaldoRestaurar": "No pudimos restaurar el respaldo. Intenta de nuevo.",
+
+  "modoCrearCuenta": "Crear cuenta",
+  "modoIniciarSesion": "Iniciar sesión",
+  "cuentaTituloEntrar": "Inicia sesión",
+  "cuentaSubtituloEntrar": "Entra con tu correo y contraseña para tener tu equipo en este teléfono.",
+  "campoCorreo": "Correo",
+  "errorCorreo": "Escribe un correo válido.",
+  "botonIniciarSesion": "Iniciar sesión",
+  "cuentaConectando": "Conectando…",
+  "errorNubeSinInternet": "No hay conexión a internet. Inténtalo de nuevo con señal.",
+  "errorNubeCorreoEnUso": "Ese correo ya tiene una cuenta. Usa «Iniciar sesión».",
+  "errorNubeCorreoInvalido": "Ese correo no es válido.",
+  "errorNubeCredenciales": "Correo o contraseña incorrectos.",
+  "errorNubeContrasenaDebil": "Esa contraseña es muy débil. Usa una más larga.",
+  "errorNubeDemasiados": "Demasiados intentos. Espera un momento y vuelve a probar.",
+  "errorNubeSinSesion": "La sesión en la nube terminó. Bloquea la app y vuelve a entrar con señal.",
+  "errorNubeOtro": "No pudimos conectar con la nube. Intenta de nuevo.",
+  "recuperarNubeDescripcion": "Te mandamos un correo a {correo} para elegir una contraseña nueva.",
+  "@recuperarNubeDescripcion": {
+    "placeholders": {
+      "correo": { "type": "String" }
+    }
+  },
+  "botonEnviarCorreo": "Enviar correo",
+  "recuperarCorreoEnviado": "Correo enviado. Cambia la contraseña desde el correo (revisa también el spam) y vuelve aquí.",
+  "recuperarNubeDespues": "Cuando ya la hayas cambiado, vuelve a entrar: se descargan tus datos de la nube. Lo que hayas anotado sin señal y no se haya subido se pierde.",
+  "botonEntrarDeNuevo": "Entrar con la contraseña nueva",
+  "confirmarEntrarDeNuevoTitulo": "¿Descargar tus datos de nuevo?",
+  "confirmarEntrarDeNuevoMensaje": "Se borra la copia de este teléfono y se descarga la de la nube.",
+  "botonConfirmarEntrarDeNuevo": "Descargar",
+  "ajustesSeccionNube": "Cuenta en la nube",
+  "nubeEstadoAlDia": "Copia en la nube al día ({hora}).",
+  "@nubeEstadoAlDia": {
+    "placeholders": {
+      "hora": { "type": "String" }
+    }
+  },
+  "nubeEstadoSubiendo": "Subiendo cambios…",
+  "nubeEstadoAutomatica": "Los cambios se suben solos cuando hay señal.",
+  "botonSincronizar": "Sincronizar ahora",
+  "botonSalirCuenta": "Salir de la cuenta",
+  "confirmarSalirCuentaTitulo": "¿Salir de la cuenta?",
+  "confirmarSalirCuentaMensaje": "Primero se sube lo pendiente y después se borran los datos de este teléfono. Podrás volver a entrar con tu correo.",
+  "botonConfirmarSalirCuenta": "Salir",
+  "nubeSinConectar": "Esta cuenta vive solo en este teléfono. Conéctala para guardar tus datos en la nube y entrar desde otro teléfono.",
+  "botonConectarNube": "Conectar con la nube",
+  "conectarDescripcion": "Entrarás en otros teléfonos con este correo y la misma contraseña de la app.",
 
   "errorAbrirDatosTitulo": "No pudimos abrir tus datos",
   "errorAbrirDatosMensaje": "Cierra y vuelve a abrir la app. Tus datos siguen guardados en este teléfono.",

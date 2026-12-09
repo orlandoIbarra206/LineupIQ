@@ -27,6 +27,7 @@ import '../features/juegos/presentation/juegos_pantalla.dart';
 import '../features/juegos/presentation/orden_al_bat_pantalla.dart';
 import '../features/juegos/presentation/planificacion_args.dart';
 import '../features/lineup/presentation/lineup_pantalla.dart';
+import '../features/nube/presentation/recuperar_nube_pantalla.dart';
 import 'estructura_con_navegacion.dart';
 import 'pantallas_de_sistema.dart';
 import 'proveedores.dart';
@@ -157,7 +158,15 @@ final enrutadorProvider = Provider<GoRouter>((Ref ref) {
       GoRoute(path: Rutas.bloqueo, builder: (_, _) => const BloqueoPantalla()),
       GoRoute(
         path: Rutas.recuperar,
-        builder: (_, _) => const RecuperarPantalla(),
+        // Con cuenta en la nube se recupera por correo; sin ella, con el código.
+        builder: (_, _) => Consumer(
+          builder: (BuildContext context, WidgetRef ref, _) {
+            final String? correo = ref.watch(correoVinculadoProvider).value;
+            return correo == null
+                ? const RecuperarPantalla()
+                : RecuperarNubePantalla(correo: correo);
+          },
+        ),
       ),
       GoRoute(
         path: Rutas.codigo,

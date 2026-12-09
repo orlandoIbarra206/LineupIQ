@@ -1,0 +1,12 @@
+// Reglas publicadas en la consola de Firebase (Firestore › Reglas). Cada persona
+// solo puede leer y escribir lo que está bajo su propio identificador; nadie sin
+// sesión, ni otra cuenta, puede ver sus estadísticas.
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /usuarios/{uid}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}

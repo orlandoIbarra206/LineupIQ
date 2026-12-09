@@ -9,6 +9,7 @@ import '../../../core/domain/entidades.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../design_system/design_system.dart';
 import '../../equipo/presentation/etiquetas_equipo.dart';
+import '../../nube/presentation/seccion_nube.dart';
 import 'ajustes_providers.dart';
 import 'ajustes_view_model.dart';
 
@@ -103,6 +104,11 @@ class AjustesPantalla extends ConsumerWidget {
                           ),
                           SizedBox(height: tokens.space.s24),
                         ],
+                        _Seccion(
+                          titulo: l10n.ajustesSeccionNube,
+                          child: const SeccionNube(),
+                        ),
+                        SizedBox(height: tokens.space.s24),
                         if (equipo != null) ...<Widget>[
                           _Seccion(
                             titulo: l10n.ajustesSeccionEquipo,
