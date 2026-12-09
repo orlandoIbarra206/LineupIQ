@@ -22,8 +22,9 @@ import 'package:lineupiq/features/inicio/presentation/inicio_pantalla.dart';
 import '../support/app_de_pruebas.dart';
 import '../support/capturas.dart';
 
-/// Genera las capturas de la ficha de la tienda (`imagen1.png` … `imagen8.png`)
-/// en la raíz del repositorio: las pantallas reales de la app, con las fuentes de
+/// Genera las capturas de la ficha de la tienda (`imagen2.png` … `imagen8.png`)
+/// en la raíz del repositorio (`imagen1.png` es el logo: la tienda usa la primera
+/// imagen como ícono, ver `generar_icono_test.dart`): las pantallas reales de la app, con las fuentes de
 /// la app y una temporada **de ejemplo** (equipo, jugadores y rivales ficticios).
 ///
 /// No forma parte de la suite normal; se corre a propósito con
@@ -220,14 +221,12 @@ void main() {
       );
 
       await ir(tester, Rutas.inicio);
-      await foto(tester, 1);
+      await foto(tester, 2);
       await ir(tester, Rutas.stats);
-      await foto(tester, 3);
-      await ir(tester, Rutas.jugadorPerfil(jugadores.first.id));
       await foto(tester, 4);
-      await ir(tester, Rutas.juegoDetalle(ultimo!.id));
+      await ir(tester, Rutas.jugadorPerfil(jugadores.first.id));
       await foto(tester, 5);
-      await ir(tester, Rutas.exportar(ultimo.id));
+      await ir(tester, Rutas.juegoDetalle(ultimo!.id));
       await foto(tester, 6);
       await ir(tester, Rutas.equipo);
       await foto(tester, 7);
@@ -259,7 +258,7 @@ void main() {
       // Un poco más alta: la ayuda de la captura cabe entera.
       tester.view.physicalSize = const Size(450, 976);
       await ir(tester, Rutas.captura(enCurso.id));
-      await foto(tester, 2);
+      await foto(tester, 3);
     });
   });
 }

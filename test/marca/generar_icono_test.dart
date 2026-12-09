@@ -10,7 +10,8 @@ import '../support/capturas.dart';
 
 /// Dibuja el logo de LineupIQ (un diamante de béisbol con "IQ") y genera:
 ///
-/// - `icon.png` (1024 × 1024) en la raíz, para la ficha de la tienda,
+/// - `icon.png` e `imagen1.png` (1024 × 1024) en la raíz: la tienda usa la
+///   primera imagen como ícono de la ficha,
 /// - los íconos de Android (el clásico y el adaptable) en `android/app/src/main/res`.
 ///
 /// Usa los colores y la fuente del sistema de diseño. No forma parte de la
@@ -114,6 +115,7 @@ void main() {
     await tester.runAsync(() async {
       await cargarFuentesReales();
       await _guardar('icon.png', 1024, conFondo: true, escala: 0.74);
+      File('icon.png').copySync('imagen1.png');
 
       const String res = 'android/app/src/main/res';
       // Densidad → lado del ícono clásico (48 dp) y de la capa adaptable
