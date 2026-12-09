@@ -1,0 +1,75 @@
+name: IPA para iPhone
+
+# Genera LineupIQ.ipa en un Mac de GitHub y, si se pide, lo adjunta a un Release.
+#
+# El IPA sale SIN FIRMAR (no hay cuenta de Apple Developer): no se instala tal
+# cual en un iPhone, hay que firmarlo con una herramienta como AltStore o
+# Sideloadly (con un Apple ID gratuito).
+#
+# Este workflow NO compila el APK a proposito: el APK se arma en la computadora
+# del autor porque su firma debe ser siempre la misma para poder instalar una
+# version encima de otra sin perder los datos.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release donde adjuntar el IPA (por ejemplo v1.1.0)"
+        required: false
+        default: ""
+      subir:
+        description: "Adjuntarlo al Release (si no, solo queda como artefacto)"
+        type: boolean
+        default: false
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  ipa:
+    runs-on: macos-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Elegir la version estable mas reciente de Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Configurar Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.6
+          cache: true
+
+      - name: Dependencias
+        run: flutter pub get
+
+      - name: Compilar para iPhone (sin firmar)
+        run: flutter build ios --release --no-codesign
+
+      - name: Empaquetar el IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/Runner.app
+          zip -qry LineupIQ.ipa Payload
+          ls -lh LineupIQ.ipa
+
+      - name: Guardar el IPA como artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: LineupIQ-ipa
+          path: LineupIQ.ipa
+          retention-days: 30
+
+      - name: Adjuntar el IPA al Release
+        if: github.event_name == 'release' || inputs.subir
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: gh release upload "$TAG" LineupIQ.ipa --clobber
