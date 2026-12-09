@@ -54,6 +54,11 @@ jobs:
       - name: Dependencias
         run: flutter pub get
 
+      # El codigo de la base de datos (base_de_datos.g.dart) no se guarda en
+      # git: hay que generarlo antes de compilar.
+      - name: Generar el codigo de la base de datos
+        run: dart run build_runner build --delete-conflicting-outputs
+
       - name: Compilar para iPhone (sin firmar)
         run: flutter build ios --release --no-codesign -v
 
