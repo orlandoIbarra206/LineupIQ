@@ -21,9 +21,9 @@ on:
         type: boolean
         default: false
       runner:
-        description: "Mac de GitHub (si macos-latest no consigue maquina, probar macos-15-intel)"
+        description: "Mac de GitHub (macos-latest casi nunca consigue maquina; macos-15-intel si)"
         required: false
-        default: "macos-latest"
+        default: "macos-15-intel"
   release:
     types: [published]
 
@@ -32,7 +32,7 @@ permissions:
 
 jobs:
   ipa:
-    runs-on: ${{ inputs.runner || 'macos-latest' }}
+    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
     timeout-minutes: 60
 
     steps:
@@ -55,7 +55,7 @@ jobs:
         run: flutter pub get
 
       - name: Compilar para iPhone (sin firmar)
-        run: flutter build ios --release --no-codesign
+        run: flutter build ios --release --no-codesign -v
 
       - name: Empaquetar el IPA
         run: |
