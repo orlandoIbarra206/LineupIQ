@@ -21,6 +21,10 @@ import '../../juegos/presentation/etiquetas_juego.dart';
 import '../../juegos/presentation/juegos_providers.dart';
 import '../domain/inicio.dart';
 
+/// Si Inicio ofrece el catálogo del sistema de diseño: solo en compilaciones de
+/// depuración. Las capturas para la tienda lo apagan.
+final mostrarCatalogoProvider = Provider<bool>((Ref ref) => kDebugMode);
+
 /// Pestaña Inicio: el saludo, el próximo juego con su botón para anotarlo y
 /// los números clave del equipo (récord, AVG, OPS, líder y último juego).
 class InicioPantalla extends ConsumerWidget {
@@ -86,7 +90,7 @@ class InicioPantalla extends ConsumerWidget {
             SizedBox(height: tokens.space.s16),
             _UltimoJuego(juego: ultimo, jugadores: jugadores),
           ],
-          if (kDebugMode) ...<Widget>[
+          if (ref.watch(mostrarCatalogoProvider)) ...<Widget>[
             SizedBox(height: tokens.space.s24),
             Align(
               alignment: Alignment.centerLeft,

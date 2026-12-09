@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- El fondo de la app (liq_colors.dart): ícono y pantalla de arranque. -->
+    <color name="fondo_de_marca">#0F1519</color>
+</resources>
